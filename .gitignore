@@ -33,3 +33,6 @@ playwright-report/
 # Misc
 *.log
 *.tsbuildinfo
+
+# Cloudflare
+.wrangler/

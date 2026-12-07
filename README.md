@@ -45,6 +45,14 @@ The Playwright browser suite is run separately with `bun run e2e`. Install the b
 bunx playwright install
 ```
 
+## Deploy
+
+Shifteo is a static site served by Cloudflare Workers static assets at [shifteo.mosi.sh](https://shifteo.mosi.sh). The configuration is in `wrangler.jsonc`. To build and deploy (requires `wrangler login`):
+
+```sh
+bun run deploy
+```
+
 ## Project layout
 
 ```text

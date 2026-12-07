@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://shifteo.app/sitemap.xml
+Sitemap: https://shifteo.mosi.sh/sitemap.xml

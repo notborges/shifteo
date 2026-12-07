@@ -2,7 +2,7 @@ const rootUrl = new URL('..', import.meta.url)
 const sitemapUrl = new URL('public/sitemap.xml', rootUrl)
 const seoDataUrl = new URL('src/app/seo-data.json', rootUrl)
 
-const rawBaseUrl = Bun.env.SITEMAP_SITE_URL || Bun.env.VITE_SITE_URL || 'https://shifteo.app'
+const rawBaseUrl = Bun.env.SITEMAP_SITE_URL || Bun.env.VITE_SITE_URL || 'https://shifteo.mosi.sh'
 const BASE_URL = rawBaseUrl.replace(/\/+$/, '')
 
 async function buildSitemap() {

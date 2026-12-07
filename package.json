@@ -14,6 +14,7 @@
     "e2e": "bun --bun node_modules/@playwright/test/cli.js test",
     "lint": "bun --bun node_modules/eslint/bin/eslint.js .",
     "sitemap": "bun scripts/generate-sitemap.mjs",
+    "deploy": "bun run build && bun --bun node_modules/wrangler/bin/wrangler.js deploy",
     "audit:seo": "bunx lighthouse http://localhost:4173 --only-categories=performance,seo --quiet --chrome-flags=\"--headless\""
   },
   "dependencies": {

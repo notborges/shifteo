@@ -14,7 +14,7 @@ const SEO_ENTRIES: SeoEntry[] = seoConfig as SeoEntry[]
 const ENTRY_BY_NAME = new Map(SEO_ENTRIES.map((entry) => [entry.name, entry]))
 const ENTRY_BY_PATH = new Map(SEO_ENTRIES.map((entry) => [entry.path, entry]))
 
-const SITE_URL = (import.meta.env.VITE_SITE_URL as string | undefined)?.replace(/\/+$/, '') || 'https://shifteo.app'
+const SITE_URL = (import.meta.env.VITE_SITE_URL as string | undefined)?.replace(/\/+$/, '') || 'https://shifteo.mosi.sh'
 const DEFAULT_TITLE = 'Shifteo — Convert images locally in your browser'
 const DEFAULT_DESCRIPTION = 'Convert images locally in your browser. Zero uploads. Zero tracking.'
 const DEFAULT_IMAGE = `${SITE_URL}/og-image.png`
