@@ -22,11 +22,15 @@
         </div>
         <div class="facts__row">
           <dt>Limits</dt>
-          <dd>None on size or on how many</dd>
+          <dd>None set. Big batches depend on this device’s memory</dd>
         </div>
         <div class="facts__row">
           <dt>Uploads</dt>
           <dd>None. Everything runs on this device</dd>
+        </div>
+        <div class="facts__row">
+          <dt>Price</dt>
+          <dd>Free and <a :href="SOURCE_REPOSITORY_URL" target="_blank" rel="noopener">open source</a></dd>
         </div>
       </dl>
     </div>
@@ -62,6 +66,7 @@
 import { ref } from 'vue'
 import Icon from './Icon.vue'
 import { chord } from '@/app/commands'
+import { SOURCE_REPOSITORY_URL } from '@/constants/site'
 import { useWorkspace } from '@/app/stores/workspace'
 import { useToastStore } from '@/app/stores/toast'
 
@@ -97,7 +102,7 @@ async function trySample() {
 .intro__copy {
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: safe center;
   min-height: 0;
   padding: 48px clamp(28px, 4.5vw, 64px);
   overflow-y: auto;
@@ -270,6 +275,47 @@ kbd {
   color: rgb(255 255 255 / 0.82);
   text-shadow: 0 1px 3px rgb(0 0 0 / 0.7);
   pointer-events: none;
+}
+
+/* Laptop screens with the browser's toolbars: tighten the spacing so the plate still fits. */
+@media (min-width: 1101px) and (max-height: 760px) {
+  .intro__copy {
+    padding-block: 28px;
+  }
+
+  .intro__actions {
+    margin-top: 24px;
+  }
+
+  .facts {
+    margin-top: 28px;
+  }
+}
+
+@media (min-width: 1101px) and (max-height: 680px) {
+  .intro__copy {
+    padding-block: 20px;
+  }
+
+  .intro__title {
+    font-size: clamp(34px, 3.4vw, 48px);
+  }
+
+  .intro__lede {
+    margin-top: 14px;
+  }
+
+  .intro__actions {
+    margin-top: 18px;
+  }
+
+  .facts {
+    margin-top: 20px;
+  }
+
+  .facts__row {
+    padding-block: 6px;
+  }
 }
 
 @media (max-width: 1100px) {
