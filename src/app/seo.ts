@@ -17,7 +17,7 @@ const ENTRY_BY_PATH = new Map(SEO_ENTRIES.map((entry) => [entry.path, entry]))
 const SITE_URL = (import.meta.env.VITE_SITE_URL as string | undefined)?.replace(/\/+$/, '') || 'https://shifteo.mosi.sh'
 const DEFAULT_TITLE = 'Shifteo — Convert and compress images in your browser'
 const DEFAULT_DESCRIPTION = 'Convert images locally in your browser. Zero uploads. Zero tracking.'
-const DEFAULT_IMAGE = `${SITE_URL}/og-image.png`
+const DEFAULT_IMAGE = `${SITE_URL}/og-image.jpg`
 
 function ensureMetaTag(key: 'name' | 'property', value: string) {
   let tag = document.head.querySelector(`meta[${key}="${value}"]`)

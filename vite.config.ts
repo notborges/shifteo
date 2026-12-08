@@ -43,7 +43,7 @@ export default defineConfig({
     vue(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'favicon-v3.svg', 'favicon.ico', 'og-image.png', 'robots.txt'],
+      includeAssets: ['favicon.svg', 'favicon-v3.svg', 'favicon.ico', 'og-image.jpg', 'robots.txt'],
       manifest: {
         name: 'Shifteo',
         short_name: 'Shifteo',
