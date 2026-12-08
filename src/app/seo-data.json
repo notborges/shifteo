@@ -58,6 +58,24 @@
     "description": "Shifteo converts images inside your browser. Nothing is uploaded, nothing is tracked, and saved files carry no metadata. Here’s what is stored and for how long."
   },
   {
+    "name": "guides",
+    "path": "/guides",
+    "title": "Shifteo guides: which image format to use, and how to convert",
+    "description": "WebP, AVIF, JPEG, PNG or JPEG XL: which format to save to, and tested guides for converting HEIC to JPG and PNG to WebP in your browser."
+  },
+  {
+    "name": "heic-to-jpg",
+    "path": "/heic-to-jpg",
+    "title": "HEIC to JPG: convert iPhone photos without uploading",
+    "description": "Convert iPhone HEIC photos to JPG on your device. Save one photo or download a batch as a ZIP. Free, no uploads and no account."
+  },
+  {
+    "name": "png-to-webp",
+    "path": "/png-to-webp",
+    "title": "PNG to WebP: a third of the size, same pixels",
+    "description": "Convert PNG images to lossless WebP on your device, keeping every pixel and the transparency. Compare the size before saving. Free, no uploads."
+  },
+  {
     "name": "licenses",
     "path": "/licenses",
     "title": "Open-source licenses used in Shifteo",

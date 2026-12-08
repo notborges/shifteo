@@ -64,12 +64,15 @@ import QualityKnob from '@/components/QualityKnob.vue'
 import SizeControl from '@/components/SizeControl.vue'
 import ShiftPanel from '@/components/ShiftPanel.vue'
 import ShortcutsDialog from '@/components/ShortcutsDialog.vue'
-import { PRIMARY_FORMATS } from '@/app/output'
+import { useRoute, useRouter } from 'vue-router'
+import { ALL_FORMATS, PRIMARY_FORMATS } from '@/app/output'
 import { sendCommand, shortcutFor, type Command } from '@/app/commands'
 import { useWorkspace } from '@/app/stores/workspace'
 import { SUPPORTED_INPUT_ACCEPT } from '@/constants/image'
 
 const ws = useWorkspace()
+const route = useRoute()
+const router = useRouter()
 const fileInput = ref<HTMLInputElement | null>(null)
 const dragging = ref(false)
 const cropping = ref(false)
@@ -185,7 +188,17 @@ watch(() => ws.selected?.id, () => {
   cropping.value = false
 })
 
+/* A guide's button opens the converter set up for it: /?to=jpeg, /?to=webp&mode=lossless. */
+function applyPreset() {
+  const { to, mode } = route.query
+  const format = ALL_FORMATS.find(f => f.id === to)?.id
+  if (!format) return
+  ws.updateSettings({ format, ...(mode === 'lossless' ? { qualityMode: 'lossless' as const } : {}) })
+  void router.replace({ query: {} })
+}
+
 onMounted(() => {
+  applyPreset()
   window.addEventListener('paste', onPaste)
   window.addEventListener('keydown', onKey)
   void ws.restore()

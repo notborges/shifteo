@@ -21,6 +21,24 @@ const routes: RouteRecordRaw[] = [
     meta: { seoKey: 'privacy' }
   },
   {
+    path: '/guides',
+    name: 'guides',
+    component: () => import('@/pages/guides/Guides.vue'),
+    meta: { seoKey: 'guides' }
+  },
+  {
+    path: '/heic-to-jpg',
+    name: 'heic-to-jpg',
+    component: () => import('@/pages/guides/HeicToJpg.vue'),
+    meta: { seoKey: 'heic-to-jpg' }
+  },
+  {
+    path: '/png-to-webp',
+    name: 'png-to-webp',
+    component: () => import('@/pages/guides/PngToWebp.vue'),
+    meta: { seoKey: 'png-to-webp' }
+  },
+  {
     path: '/:missing(.*)*',
     name: 'not-found',
     component: () => import('@/pages/NotFound.vue'),

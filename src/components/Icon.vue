@@ -24,6 +24,7 @@ const PATHS = {
   download: '<path d="M10 3v9.5"/><path d="m6 8.5 4 4 4-4"/><path d="M3.5 14.5v1a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-1"/>',
   plus: '<path d="M10 4v12M4 10h12"/>',
   'arrow-left': '<path d="M16 10H4.5"/><path d="m9 5.5-4.5 4.5L9 14.5"/>',
+  'arrow-right': '<path d="M4 10h11.5"/><path d="m11 5.5 4.5 4.5-4.5 4.5"/>',
   x: '<path d="m5 5 10 10M15 5 5 15"/>',
   lock: '<rect x="4" y="8.5" width="12" height="8.5" rx="2"/><path d="M6.75 8.5V6.25a3.25 3.25 0 0 1 6.5 0V8.5"/>',
   grip: '<path d="M7.5 6 3.5 10l4 4M12.5 6l4 4-4 4"/>',

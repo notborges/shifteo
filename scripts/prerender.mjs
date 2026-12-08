@@ -4,13 +4,10 @@
 import { chromium } from '@playwright/test'
 import { join } from 'node:path'
 
-/** Route to render, and the file Cloudflare serves it from (/privacy is served from privacy.html). */
-const PAGES = [
-  { path: '/', file: 'index.html' },
-  { path: '/privacy', file: 'privacy.html' },
-  { path: '/licenses', file: 'licenses.html' },
-  { path: '/404', file: '404.html' }
-]
+import seoData from '../src/app/seo-data.json' with { type: 'json' }
+
+/** Each route, and the file Cloudflare serves it from: /privacy from privacy.html, unknown paths from 404.html. */
+const PAGES = seoData.map(({ path }) => ({ path, file: path === '/' ? 'index.html' : `${path.slice(1)}.html` }))
 
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' }
 

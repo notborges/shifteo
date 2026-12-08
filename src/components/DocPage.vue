@@ -35,7 +35,11 @@
         </nav>
 
         <div class="side__bottom">
-          <RouterLink to="/" class="back">
+          <RouterLink v-if="action" :to="action.to" class="back">
+            <span>{{ action.label }}</span>
+            <Icon name="arrow-right" class="back__go" />
+          </RouterLink>
+          <RouterLink v-else to="/" class="back">
             <Icon name="arrow-left" />
             <span>Back to Shifteo</span>
           </RouterLink>
@@ -57,7 +61,13 @@ import Icon from './Icon.vue'
 import TopBar from './TopBar.vue'
 import { ISSUES_URL, MAKER_URL, MOSI_URL } from '@/constants/site'
 
-const props = defineProps<{ title: string; lede: string; sections: { id: string; title: string }[] }>()
+const props = defineProps<{
+  title: string
+  lede: string
+  sections: { id: string; title: string }[]
+  /** Replaces "Back to Shifteo" with the page's own next step, such as opening the converter set up for it. */
+  action?: { to: string; label: string }
+}>()
 
 const screen = ref<HTMLElement | null>(null)
 const current = ref(props.sections[0]?.id ?? '')
@@ -163,15 +173,78 @@ onBeforeUnmount(() => {
   color: rgb(236 236 231 / 0.84);
 }
 
-.doc :slotted(a) {
+.doc :slotted(:is(p, li, dd) a) {
   color: var(--screen-ink);
   text-decoration-color: rgb(255 255 255 / 0.35);
   text-underline-offset: 3px;
   transition: text-decoration-color 150ms;
 }
 
-.doc :slotted(a:hover) {
+.doc :slotted(:is(p, li, dd) a:hover) {
   text-decoration-color: currentColor;
+}
+
+.doc :slotted(ol) {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+  padding-left: 22px;
+  font-size: 15.5px;
+  line-height: 1.55;
+  color: rgb(236 236 231 / 0.84);
+}
+
+.doc :slotted(ol li::marker) {
+  font-variant-numeric: tabular-nums;
+  color: var(--screen-ink-2);
+}
+
+/* Measured results: numbers line up on the right. */
+.doc :slotted(.figures) {
+  width: 100%;
+  margin-top: 16px;
+  border-collapse: collapse;
+  font-size: 14.5px;
+}
+
+.doc :slotted(.figures th) {
+  padding: 0 12px 10px 0;
+  text-align: left;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--screen-ink-2);
+  border-bottom: 1px solid rgb(255 255 255 / 0.14);
+}
+
+.doc :slotted(.figures td) {
+  padding: 11px 12px 11px 0;
+  color: rgb(236 236 231 / 0.84);
+  border-bottom: 1px solid rgb(255 255 255 / 0.07);
+  vertical-align: baseline;
+}
+
+.doc :slotted(.figures .num) {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.doc :slotted(.figures :is(th, td):last-child) {
+  padding-right: 0;
+}
+
+.doc :slotted(.figures .good) {
+  color: var(--screen-ink);
+}
+
+.doc :slotted(.note) {
+  font-size: 13.5px;
+  color: var(--screen-ink-2);
+}
+
+.doc :slotted(.figures .note) {
+  display: block;
+  font-size: 12.5px;
 }
 
 /* A spec plate: the short answers before the long ones. */
@@ -273,6 +346,10 @@ onBeforeUnmount(() => {
 .back svg {
   width: 18px;
   height: 18px;
+}
+
+.back__go {
+  margin-left: auto;
 }
 
 .back:active {

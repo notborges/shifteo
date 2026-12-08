@@ -2,4 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://shifteo.mosi.sh/</loc></url>
   <url><loc>https://shifteo.mosi.sh/privacy</loc></url>
+  <url><loc>https://shifteo.mosi.sh/guides</loc></url>
+  <url><loc>https://shifteo.mosi.sh/heic-to-jpg</loc></url>
+  <url><loc>https://shifteo.mosi.sh/png-to-webp</loc></url>
 </urlset>
