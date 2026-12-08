@@ -2,7 +2,7 @@
   {
     "name": "home",
     "path": "/",
-    "title": "Shifteo — Free image converter and compressor, no uploads",
+    "title": "Shifteo: free image converter and compressor, no uploads",
     "description": "Convert and compress images to WebP, AVIF, JPEG, PNG and more. Resize, compare with the original and download them all. Free, open source, and nothing is uploaded.",
     "structuredData": [
       {
@@ -54,7 +54,7 @@
   {
     "name": "privacy",
     "path": "/privacy",
-    "title": "Shifteo privacy — Local conversion, no uploads",
+    "title": "Shifteo privacy: your images never leave your device",
     "description": "Shifteo converts images inside your browser. Nothing is uploaded, nothing is tracked, and saved files carry no metadata. Here’s what is stored and for how long."
   },
   {
@@ -67,7 +67,7 @@
   {
     "name": "not-found",
     "path": "/404",
-    "title": "Page not found — Shifteo",
+    "title": "Shifteo: page not found",
     "description": "There’s nothing at this address. Shifteo, the image converter, is on the home page.",
     "noindex": true,
     "unlisted": true
