@@ -1,8 +1,17 @@
+<img src=".github/readme/icon.svg" width="72" height="72" alt="Shifteo icon">
+
 # Shifteo
 
 A free image converter and compressor that runs in your browser. Use it at [shifteo.mosi.sh](https://shifteo.mosi.sh).
 
 Images are converted on your device with WebAssembly codecs in Web Workers. They are never uploaded, and there are no accounts, analytics or ads.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/screenshot-dark.webp">
+  <img src=".github/readme/screenshot-light.webp" alt="Shifteo converting a 3.13 MB JPEG to a 2.27 MB WebP: the photo with a slider comparing original and result, and format, quality and size settings beside it.">
+</picture>
+
+<sub>Sample photo: Symi, Greece, by Jebulon (CC0).</sub>
 
 ## What it does
 
