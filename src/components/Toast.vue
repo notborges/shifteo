@@ -1,122 +1,129 @@
 <template>
   <Teleport to="body">
-    <div class="toast-container">
-      <TransitionGroup name="toast">
-        <div
-          v-for="toast in toasts"
-          :key="toast.id"
-          :class="['toast', `toast--${toast.type}`]"
-        >
-          <div class="toast__content">
-            <div class="toast__icon">
-              <CheckCircle v-if="toast.type === 'success'" :size="20" />
-              <AlertCircle v-if="toast.type === 'error'" :size="20" />
-              <AlertTriangle v-if="toast.type === 'warning'" :size="20" />
-              <Info v-if="toast.type === 'info'" :size="20" />
+    <!-- Two live regions, so an error interrupts a screen reader and a confirmation waits its turn. -->
+    <div class="toasts">
+      <div v-for="kind in KINDS" :key="kind" :role="kind === 'error' ? 'alert' : 'status'" class="toasts__region">
+        <TransitionGroup name="toast">
+          <div v-for="toast in toasts.filter(t => t.type === kind)" :key="toast.id" class="toast" :class="`toast--${kind}`">
+            <span class="toast__light" aria-hidden="true" />
+            <div class="toast__text">
+              <p class="toast__title">{{ toast.title }}</p>
+              <p v-if="toast.message" class="toast__body">{{ toast.message }}</p>
             </div>
-            <div class="toast__message">
-              <div class="toast__title">{{ toast.title }}</div>
-              <div v-if="toast.message" class="toast__body">{{ toast.message }}</div>
-            </div>
-            <button @click="removeToast(toast.id)" class="toast__close">
-              <X :size="16" />
+            <button class="toast__close" type="button" aria-label="Dismiss" @click="store.remove(toast.id)">
+              <Icon name="x" />
             </button>
           </div>
-        </div>
-      </TransitionGroup>
+        </TransitionGroup>
+      </div>
     </div>
   </Teleport>
 </template>
 
 <script setup lang="ts">
-import { CheckCircle, AlertCircle, AlertTriangle, Info, X } from '@lucide/vue'
-import { useToastStore } from '@/app/stores/toast'
 import { storeToRefs } from 'pinia'
+import Icon from './Icon.vue'
+import { useToastStore, type ToastType } from '@/app/stores/toast'
 
-const toastStore = useToastStore()
-const { toasts } = storeToRefs(toastStore)
-
-function removeToast(id: string) {
-  toastStore.remove(id)
-}
+const KINDS: ToastType[] = ['error', 'success']
+const store = useToastStore()
+const { toasts } = storeToRefs(store)
 </script>
 
 <style scoped>
-.toast-container {
+.toasts {
   position: fixed;
-  top: 24px;
-  right: 24px;
+  bottom: 20px;
+  left: 50%;
   z-index: 1000;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: min(360px, calc(100vw - 32px));
+  display: grid;
+  gap: 8px;
+  width: min(400px, calc(100vw - 32px));
+  transform: translateX(-50%);
 }
 
+.toasts__region {
+  display: grid;
+  gap: 8px;
+}
+
+/* The same dark card as the tooltips, with a status light like the keys. */
 .toast {
-  border: 1px solid var(--ink-border);
-  border-left: 3px solid var(--info);
-  border-radius: var(--radius-md);
-  background: rgba(25, 29, 34, 0.96);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-  color: var(--ink-primary);
-  backdrop-filter: blur(12px);
-}
-
-.toast--success { border-left-color: var(--success); }
-.toast--warning { border-left-color: var(--warning); }
-.toast--error { border-left-color: var(--error); }
-
-.toast__content {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 14px;
+  padding: 12px 10px 12px 14px;
+  border-radius: 12px;
+  color: var(--tip-ink);
+  background: var(--tip-bg);
+  box-shadow: 0 12px 32px -10px var(--shadow);
 }
 
-.toast__icon { color: var(--info); }
-.toast--success .toast__icon { color: var(--success); }
-.toast--warning .toast__icon { color: var(--warning); }
-.toast--error .toast__icon { color: var(--error); }
+.toast__light {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-top: 6px;
+  border-radius: 50%;
+}
 
-.toast__message {
-  min-width: 0;
+.toast--success .toast__light {
+  background: var(--led);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--led) 70%, transparent);
+}
+
+.toast--error .toast__light {
+  background: var(--bad);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--bad) 70%, transparent);
+}
+
+.toast__text {
   flex: 1;
+  min-width: 0;
 }
 
 .toast__title {
+  font-size: 13.5px;
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.35;
 }
 
 .toast__body {
-  margin-top: 4px;
-  color: var(--ink-secondary);
+  margin-top: 2px;
   font-size: 13px;
-  line-height: 1.4;
+  line-height: 1.45;
+  color: var(--tip-ink-2);
   overflow-wrap: anywhere;
 }
 
 .toast__close {
-  display: inline-flex;
-  flex: 0 0 auto;
-  padding: 2px;
-  border: 0;
-  background: transparent;
-  color: var(--ink-muted);
-  cursor: pointer;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--tip-ink-2);
+  transition: color 150ms;
 }
 
-.toast__close:hover { color: var(--ink-primary); }
+.toast__close:hover {
+  color: var(--tip-ink);
+}
+
+.toast__close svg {
+  width: 14px;
+  height: 14px;
+}
 
 .toast-enter-active,
 .toast-leave-active {
-  transition: opacity 180ms ease, transform 180ms ease;
+  transition: opacity 180ms var(--ease), transform 180ms var(--ease);
 }
 
 .toast-enter-from,
 .toast-leave-to {
   opacity: 0;
-  transform: translateY(-8px);
+  transform: translateY(8px);
 }
 </style>

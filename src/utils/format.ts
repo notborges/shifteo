@@ -21,14 +21,6 @@ export function isFormatSupported(file: File): boolean {
   return detectImage(file)
 }
 
-export function generateOutputFilename(
-  originalName: string,
-  format: string
-): string {
-  const nameWithoutExt = originalName.replace(/\.[^/.]+$/, '')
-  return `${nameWithoutExt}.${format}`
-}
-
 export function inferOriginalImageFormat(file: File): OriginalImageFormat | null {
   const ext = getExtensionFromMime(file.type) || getFileExtension(file.name)
 

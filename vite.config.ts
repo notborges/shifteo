@@ -1,24 +1,55 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { VitePWA } from 'vite-plugin-pwa'
 import wasm from 'vite-plugin-wasm'
 
+/*
+ * Cross-origin isolation lets the AVIF, JPEG XL and PNG encoders use threads (they need
+ * SharedArrayBuffer). The same headers are served in production from public/_headers.
+ */
+const isolation = {
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  'Cross-Origin-Embedder-Policy': 'require-corp'
+}
+
+/** Vite's server.headers misses some responses (module workers among them); set them on all. */
+const crossOriginIsolation = (): Plugin => ({
+  name: 'cross-origin-isolation',
+  configureServer(server) {
+    server.middlewares.use((_req, res, next) => {
+      for (const [key, value] of Object.entries(isolation)) res.setHeader(key, value)
+      next()
+    })
+  },
+  configurePreviewServer(server) {
+    server.middlewares.use((_req, res, next) => {
+      for (const [key, value] of Object.entries(isolation)) res.setHeader(key, value)
+      next()
+    })
+  }
+})
+
 export default defineConfig({
   server: {
-    port: 5174
+    port: 5174,
+    headers: isolation
+  },
+  preview: {
+    headers: isolation
   },
   plugins: [
+    crossOriginIsolation(),
     wasm(),
     vue(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'favicon-v2.svg', 'favicon.ico', 'og-image.png', 'robots.txt'],
+      includeAssets: ['favicon.svg', 'favicon-v3.svg', 'favicon.ico', 'og-image.png', 'robots.txt'],
       manifest: {
         name: 'Shifteo',
         short_name: 'Shifteo',
         description: 'Convert and transform images locally in your browser.',
-        theme_color: '#101216',
-        background_color: '#101216',
+        theme_color: '#1c1d1b',
+        background_color: '#1c1d1b',
         display: 'standalone',
         icons: [
           {
@@ -34,7 +65,7 @@ export default defineConfig({
         ]
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,wasm}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,wasm,woff2}'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5MB (for large WASM files)
         runtimeCaching: [
           {
@@ -65,6 +96,6 @@ export default defineConfig({
     plugins: () => [wasm()]
   },
   optimizeDeps: {
-    exclude: ['@jsquash/png', '@jsquash/jpeg', '@jsquash/webp', '@jsquash/avif', '@jsquash/jxl', '@jsquash/oxipng', '@jsquash/resize', '@silvia-odwyer/photon']
+    exclude: ['@jsquash/png', '@jsquash/jpeg', '@jsquash/webp', '@jsquash/avif', '@jsquash/jxl', '@jsquash/oxipng', '@jsquash/resize']
   }
 })

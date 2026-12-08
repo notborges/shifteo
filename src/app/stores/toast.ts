@@ -1,14 +1,18 @@
 import { defineStore } from 'pinia'
 
-export type ToastType = 'success' | 'error' | 'warning' | 'info'
+export type ToastType = 'success' | 'error'
 
 export interface Toast {
-  id: string
+  id: number
   type: ToastType
   title: string
   message?: string
-  duration?: number
 }
+
+/** How long a toast stays; errors stay longer, so there's time to read them. */
+const DURATION_MS: Record<ToastType, number> = { success: 4000, error: 6000 }
+
+let nextId = 0
 
 export const useToastStore = defineStore('toast', {
   state: () => ({
@@ -16,51 +20,23 @@ export const useToastStore = defineStore('toast', {
   }),
 
   actions: {
-    add(toast: Omit<Toast, 'id'>) {
-      const id = `${Date.now()}-${Math.random().toString(36).substring(2, 11)}`
-      const duration = toast.duration ?? 4000
-      const newToast: Toast = {
-        ...toast,
-        id,
-        duration
-      }
-
-      this.toasts.push(newToast)
-
-      if (duration > 0) {
-        setTimeout(() => {
-          this.remove(id)
-        }, duration)
-      }
-
-      return id
+    add(type: ToastType, title: string, message?: string) {
+      const id = nextId++
+      this.toasts.push({ id, type, title, message })
+      setTimeout(() => this.remove(id), DURATION_MS[type])
     },
 
-    remove(id: string) {
+    remove(id: number) {
       const index = this.toasts.findIndex(t => t.id === id)
-      if (index !== -1) {
-        this.toasts.splice(index, 1)
-      }
-    },
-
-    clear() {
-      this.toasts = []
+      if (index !== -1) this.toasts.splice(index, 1)
     },
 
     success(title: string, message?: string) {
-      this.add({ type: 'success', title, message })
+      this.add('success', title, message)
     },
 
     error(title: string, message?: string) {
-      this.add({ type: 'error', title, message, duration: 6000 })
-    },
-
-    warning(title: string, message?: string) {
-      this.add({ type: 'warning', title, message, duration: 5000 })
-    },
-
-    info(title: string, message?: string) {
-      this.add({ type: 'info', title, message })
+      this.add('error', title, message)
     }
   }
 })

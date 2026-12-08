@@ -4,12 +4,16 @@ const fixturePath = Bun.fileURLToPath(new URL('./fixtures/checker.png', import.m
 
 test('converts a PNG to JPEG in the browser', async ({ page }) => {
   await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Smaller files. Same picture.')
+
+  await page.getByRole('radio', { name: 'JPEG', exact: true }).click()
   await page.locator('input[type="file"]').setInputFiles(fixturePath)
 
-  await expect(page.locator('.image-info')).toBeVisible()
-  await page.getByRole('button', { name: 'jpeg' }).click()
-  await page.getByRole('button', { name: 'shift', exact: true }).click()
+  const item = page.getByRole('option', { name: /checker\.png/ })
+  await expect(item).toBeVisible()
+  await expect(item).toHaveAccessibleName(/checker\.png, .*(KB|B), [−+]?\d+%/, { timeout: 60000 })
+  await expect(page.locator('.tag--right .tag__title')).toHaveText('JPEG')
 
-  await expect(page.locator('.done')).toBeVisible({ timeout: 60000 })
-  await expect(page.getByRole('button', { name: 'take' })).toBeVisible()
+  const download = page.getByRole('button', { name: 'Download this image' })
+  await expect(download).toBeEnabled()
 })

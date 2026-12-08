@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
   inferOriginalImageFormat,
-  generateOutputFilename,
   isFormatSupported
 } from './format'
 
@@ -23,9 +22,5 @@ describe('format utilities', () => {
     expect(isFormatSupported(fakeFile('photo', 'image/jpeg'))).toBe(true)
     expect(isFormatSupported(fakeFile('photo.webp'))).toBe(true)
     expect(isFormatSupported(fakeFile('document.pdf', 'application/pdf'))).toBe(false)
-  })
-
-  it('generates output filenames', () => {
-    expect(generateOutputFilename('photo.png', 'webp')).toBe('photo.webp')
   })
 })

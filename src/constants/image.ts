@@ -11,17 +11,6 @@ export const IMAGE_FORMATS = [
 
 export type ImageFormat = typeof IMAGE_FORMATS[number]
 export type OriginalImageFormat = ImageFormat | 'heic' | 'svg'
-export type ExtendedImageFormat = ImageFormat | 'svg'
-
-export const SELECTABLE_OUTPUT_FORMATS = [
-  'webp',
-  'jpeg',
-  'png',
-  'avif',
-  'jxl',
-  'tiff',
-  'ico'
-] as const satisfies readonly ImageFormat[]
 
 export const FILTER_PRESETS = [
   'grayscale',
@@ -82,10 +71,6 @@ export const IMAGE_MIME_TYPES: Record<ImageFormat | 'heic', string> = {
   tiff: 'image/tiff',
   ico: 'image/vnd.microsoft.icon'
 }
-
-export const DEFAULT_OUTPUT_FORMAT: ImageFormat = 'webp'
-export const DEFAULT_IMAGE_QUALITY = 0.85
-export const QUEUE_THUMBNAIL_SIZE = 200
 
 export function isImageFormat(value: string): value is ImageFormat {
   return IMAGE_FORMATS.includes(value as ImageFormat)

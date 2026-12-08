@@ -1,5 +1,5 @@
 import type { ImageFormat } from '@/constants/image'
-import type { ImageConvertOpts, ResizeMethod } from '@/workers/types'
+import type { ImageConvertOpts } from '@/workers/types'
 import { IMAGE_MIME_TYPES } from '@/constants/image'
 import type { WorkerResizeOptions } from '@jsquash/resize/meta'
 import type { OptimiseOptions } from '@jsquash/oxipng/meta'
@@ -21,24 +21,6 @@ interface JSquashImageData {
   height: number
 }
 
-let pngModule: CodecModule | null = null
-let jpegModule: CodecModule | null = null
-let webpModule: CodecModule | null = null
-let avifModule: CodecModule | null = null
-let jxlModule: CodecModule | null = null
-let bmpCodec: typeof import('./local-bmp') | null = null
-let tiffCodec: typeof import('./local-tiff') | null = null
-let icoCodec: typeof import('./local-ico') | null = null
-let heicCodec: typeof import('./local-heic') | null = null
-let oxipngOptimise: ((buffer: ArrayBuffer, options?: Partial<OptimiseOptions>) => Promise<ArrayBuffer>) | null = null
-let resizeImage: ((
-  imageData: JSquashImageData,
-  options: Partial<WorkerResizeOptions> & { width: number; height: number }
-) => Promise<JSquashImageData>) | null = null
-
-let loadingPromise: Promise<void> | null = null
-let codecsReady = false
-
 function toClampedArray(data: Uint8Array | Uint8ClampedArray<ArrayBufferLike>): Uint8ClampedArray<ArrayBuffer> {
   if (data instanceof Uint8ClampedArray && data.buffer instanceof ArrayBuffer) {
     return data as Uint8ClampedArray<ArrayBuffer>
@@ -58,89 +40,92 @@ function toImageData(image: JSquashImageData): ImageData {
   return new ImageData(toClampedArray(image.data), image.width, image.height)
 }
 
-async function loadCodecModules() {
-  if (loadingPromise) {
-    return loadingPromise
+/*
+ * Each codec is loaded the first time it is needed, so a worker that only ever writes WebP
+ * never downloads or compiles the AVIF and JPEG XL encoders.
+ */
+function once<T>(load: () => Promise<T>): () => Promise<T> {
+  let pending: Promise<T> | null = null
+  return () => {
+    pending ??= load().catch((error) => {
+      pending = null
+      throw error
+    })
+    return pending
   }
-
-  loadingPromise = (async () => {
-    const [png, jpeg, webp, avif, jxl, oxipng, resize, bmp, tiff, ico, heic] = await Promise.all([
-      import('@jsquash/png'),
-      import('@jsquash/jpeg'),
-      import('@jsquash/webp'),
-      import('@jsquash/avif'),
-      import('@jsquash/jxl'),
-      import('@jsquash/oxipng'),
-      import('@jsquash/resize'),
-      import('./local-bmp'),
-      import('./local-tiff'),
-      import('./local-ico'),
-      import('./local-heic')
-    ])
-
-    pngModule = {
-      decode: async (buffer: ArrayBuffer) => normalizeImageData(await png.decode(buffer)),
-      encode: async (imageData, options) =>
-        png.encode(toImageData(imageData), options as Parameters<typeof png.encode>[1])
-    }
-    jpegModule = {
-      decode: async (buffer: ArrayBuffer) => normalizeImageData(await jpeg.decode(buffer)),
-      encode: async (imageData, options) =>
-        jpeg.encode(toImageData(imageData), options as Partial<JpegEncodeOptions>)
-    }
-    webpModule = {
-      decode: async (buffer: ArrayBuffer) => normalizeImageData(await webp.decode(buffer)),
-      encode: async (imageData, options) =>
-        webp.encode(toImageData(imageData), options as Partial<WebpEncodeOptions>)
-    }
-    avifModule = {
-      decode: async (buffer: ArrayBuffer) => {
-        const result = await avif.decode(buffer)
-        if (!result) {
-          throw new Error('AVIF decode failed')
-        }
-        return normalizeImageData(result)
-      },
-      encode: async (imageData, options) =>
-        avif.encode(toImageData(imageData), options as (Partial<AvifEncodeOptions> & { bitDepth?: 8 }))
-    }
-    jxlModule = {
-      decode: async (buffer: ArrayBuffer) => {
-        const result = await jxl.decode(buffer)
-        if (!result) {
-          throw new Error('JXL decode failed')
-        }
-        return normalizeImageData(result)
-      },
-      encode: async (imageData, options) =>
-        jxl.encode(toImageData(imageData), options as Parameters<typeof jxl.encode>[1])
-    }
-    oxipngOptimise = (buffer: ArrayBuffer, options?: Partial<OptimiseOptions>) =>
-      oxipng.optimise(buffer, options as Parameters<typeof oxipng.optimise>[1])
-    resizeImage = async (imageData, options) => {
-      const result = await resize.default(toImageData(imageData), options)
-      if (!result) {
-        throw new Error('Resize failed')
-      }
-      return normalizeImageData(result as ImageData)
-    }
-    bmpCodec = bmp
-    tiffCodec = tiff
-    icoCodec = ico
-    heicCodec = heic
-    codecsReady = true
-  })()
-
-  return loadingPromise
 }
 
-export async function ensureCodecsLoaded(): Promise<void> {
-  await loadCodecModules()
-}
+const loadPng = once(async (): Promise<CodecModule> => {
+  const png = await import('@jsquash/png')
+  return {
+    decode: async (buffer: ArrayBuffer) => normalizeImageData(await png.decode(buffer)),
+    encode: async (imageData, options) => png.encode(toImageData(imageData), options as Parameters<typeof png.encode>[1])
+  }
+})
 
-export function areCodecsLoaded(): boolean {
-  return codecsReady
-}
+const loadJpeg = once(async (): Promise<CodecModule> => {
+  const jpeg = await import('@jsquash/jpeg')
+  return {
+    decode: async (buffer: ArrayBuffer) => normalizeImageData(await jpeg.decode(buffer)),
+    encode: async (imageData, options) => jpeg.encode(toImageData(imageData), options as Partial<JpegEncodeOptions>)
+  }
+})
+
+const loadWebp = once(async (): Promise<CodecModule> => {
+  const webp = await import('@jsquash/webp')
+  return {
+    decode: async (buffer: ArrayBuffer) => normalizeImageData(await webp.decode(buffer)),
+    encode: async (imageData, options) => webp.encode(toImageData(imageData), options as Partial<WebpEncodeOptions>)
+  }
+})
+
+const loadAvif = once(async (): Promise<CodecModule> => {
+  const avif = await import('@jsquash/avif')
+  return {
+    decode: async (buffer: ArrayBuffer) => {
+      const result = await avif.decode(buffer)
+      if (!result) throw new Error('AVIF decode failed')
+      return normalizeImageData(result)
+    },
+    encode: async (imageData, options) =>
+      avif.encode(toImageData(imageData), options as (Partial<AvifEncodeOptions> & { bitDepth?: 8 }))
+  }
+})
+
+const loadJxl = once(async (): Promise<CodecModule> => {
+  const jxl = await import('@jsquash/jxl')
+  return {
+    decode: async (buffer: ArrayBuffer) => {
+      const result = await jxl.decode(buffer)
+      if (!result) throw new Error('JXL decode failed')
+      return normalizeImageData(result)
+    },
+    encode: async (imageData, options) => jxl.encode(toImageData(imageData), options as Parameters<typeof jxl.encode>[1])
+  }
+})
+
+const loadOxipng = once(async () => {
+  const oxipng = await import('@jsquash/oxipng')
+  return (buffer: ArrayBuffer, options?: Partial<OptimiseOptions>): Promise<ArrayBuffer> =>
+    oxipng.optimise(buffer, options as Parameters<typeof oxipng.optimise>[1])
+})
+
+const loadResize = once(async () => {
+  const resize = await import('@jsquash/resize')
+  return async (
+    imageData: JSquashImageData,
+    options: Partial<WorkerResizeOptions> & { width: number; height: number }
+  ): Promise<JSquashImageData> => {
+    const result = await resize.default(toImageData(imageData), options)
+    if (!result) throw new Error('Resize failed')
+    return normalizeImageData(result as ImageData)
+  }
+})
+
+const loadBmp = once(() => import('./local-bmp'))
+const loadTiff = once(() => import('./local-tiff'))
+const loadIco = once(() => import('./local-ico'))
+const loadHeic = once(() => import('./local-heic'))
 
 export function getMimeType(format: AvailableCodec): string {
   return IMAGE_MIME_TYPES[format]
@@ -204,51 +189,34 @@ export function detectFormat(bytes: Uint8Array): AvailableCodec | null {
   return null
 }
 
-export async function decodeImage(buffer: ArrayBuffer, opts: { pageIndex?: number } = {}): Promise<JSquashImageData> {
-  await ensureCodecsLoaded()
-
-  const bytes = new Uint8Array(buffer)
-  const format = detectFormat(bytes)
-
+export async function decodeImage(buffer: ArrayBuffer): Promise<JSquashImageData> {
+  const format = detectFormat(new Uint8Array(buffer))
   switch (format) {
-    case 'png':
-      return pngModule!.decode(buffer)
-    case 'jpeg':
-      return jpegModule!.decode(buffer)
-    case 'webp':
-      return webpModule!.decode(buffer)
-    case 'avif':
-      return avifModule!.decode(buffer)
-    case 'jxl':
-      return jxlModule!.decode(buffer)
-    case 'heic': {
-      const result = await heicCodec!.decode(buffer)
-      return normalizeImageData(result)
-    }
-    case 'bmp':
-      return bmpCodec!.decode(buffer)
-    case 'tiff':
-      return tiffCodec!.decode(buffer, opts.pageIndex ?? 0)
-    case 'ico':
-      return icoCodec!.decode(buffer)
-    default:
-      return fallbackDecode(buffer, opts)
+    case 'png': return (await loadPng()).decode(buffer)
+    case 'jpeg': return (await loadJpeg()).decode(buffer)
+    case 'webp': return (await loadWebp()).decode(buffer)
+    case 'avif': return (await loadAvif()).decode(buffer)
+    case 'jxl': return (await loadJxl()).decode(buffer)
+    case 'heic': return normalizeImageData(await (await loadHeic()).decode(buffer))
+    case 'bmp': return (await loadBmp()).decode(buffer)
+    case 'tiff': return (await loadTiff()).decode(buffer)
+    case 'ico': return (await loadIco()).decode(buffer)
+    default: return fallbackDecode(buffer)
   }
 }
 
-async function fallbackDecode(buffer: ArrayBuffer, opts: { pageIndex?: number }): Promise<JSquashImageData> {
-  const attempts: Array<() => Promise<JSquashImageData>> = []
-
-  if (pngModule) attempts.push(() => pngModule!.decode(buffer))
-  if (jpegModule) attempts.push(() => jpegModule!.decode(buffer))
-  if (webpModule) attempts.push(() => webpModule!.decode(buffer))
-  if (avifModule) attempts.push(() => avifModule!.decode(buffer))
-  if (jxlModule) attempts.push(() => jxlModule!.decode(buffer))
-  if (heicCodec) attempts.push(async () => normalizeImageData(await heicCodec!.decode(buffer)))
-  if (bmpCodec) attempts.push(() => bmpCodec!.decode(buffer))
-  if (tiffCodec) attempts.push(() => tiffCodec!.decode(buffer, opts.pageIndex ?? 0))
-  if (icoCodec) attempts.push(() => icoCodec!.decode(buffer))
-
+async function fallbackDecode(buffer: ArrayBuffer): Promise<JSquashImageData> {
+  const attempts: Array<() => Promise<JSquashImageData>> = [
+    async () => (await loadPng()).decode(buffer),
+    async () => (await loadJpeg()).decode(buffer),
+    async () => (await loadWebp()).decode(buffer),
+    async () => (await loadAvif()).decode(buffer),
+    async () => (await loadJxl()).decode(buffer),
+    async () => normalizeImageData(await (await loadHeic()).decode(buffer)),
+    async () => (await loadBmp()).decode(buffer),
+    async () => (await loadTiff()).decode(buffer),
+    async () => (await loadIco()).decode(buffer)
+  ]
   for (const attempt of attempts) {
     try {
       return await attempt()
@@ -256,52 +224,77 @@ async function fallbackDecode(buffer: ArrayBuffer, opts: { pageIndex?: number })
       continue
     }
   }
-
   throw new Error('Unsupported image format')
 }
 
 export async function resizeImageData(
   imageData: JSquashImageData,
   targetWidth: number,
-  targetHeight: number,
-  method: ResizeMethod = 'lanczos3'
+  targetHeight: number
 ): Promise<JSquashImageData> {
-  await ensureCodecsLoaded()
-  return resizeImage!(imageData, {
-    width: targetWidth,
-    height: targetHeight,
-    method
-  })
+  const resize = await loadResize()
+  return resize(imageData, { width: targetWidth, height: targetHeight, method: 'lanczos3' })
 }
 
+/** Tiles let the threaded AVIF encoder work on parts of a large picture at once. */
+function avifTiles(image: JSquashImageData) {
+  const big = image.width * image.height
+  if (big < 1_000_000) return {}
+  return { tileColsLog2: 1, tileRowsLog2: big > 4_000_000 ? 1 : 0 }
+}
+
+/** Load (and compile) the encoder for a format ahead of time. */
+export async function warmEncoder(format: ImageFormat): Promise<void> {
+  const tiny: JSquashImageData = { width: 8, height: 8, data: new Uint8ClampedArray(8 * 8 * 4).fill(128) }
+  await encodeImage(tiny, format, { quality: 0.5, draft: true })
+  if (format === 'png') await loadOxipng()
+}
+
+/**
+ * A draft is a quick encode shown while the real one is made: the same pixels with faster
+ * settings, so the picture and its size appear at once and are refined a moment later.
+ */
 export async function encodeImage(
   imageData: JSquashImageData,
   format: ImageFormat,
-  opts: Pick<ImageConvertOpts, 'quality'> & { pngOptimizeLevel?: number }
+  opts: Pick<ImageConvertOpts, 'quality'> & { draft?: boolean; lossless?: boolean }
 ): Promise<ArrayBuffer> {
-  await ensureCodecsLoaded()
+  const quality = Math.max(1, Math.min(100, Math.round((opts.quality ?? 0.85) * 100)))
+  const draft = !!opts.draft
+  const lossless = !!opts.lossless
 
   switch (format) {
     case 'png': {
-      const encoded = await pngModule!.encode(imageData)
-      const level = opts.pngOptimizeLevel ?? (imageData.width * imageData.height > 4_000_000 ? 1 : 2)
-      return oxipngOptimise!(encoded, { level })
+      const encoded = await (await loadPng()).encode(imageData)
+      if (draft) return encoded
+      // Level 2 on big pictures takes seconds for a percent or two; level 1 is enough there.
+      const level = imageData.width * imageData.height > 4_000_000 ? 1 : 2
+      return (await loadOxipng())(encoded, { level })
     }
-    case 'jpeg':
-      return jpegModule!.encode(imageData, { quality: Math.round((opts.quality ?? 0.85) * 100) })
+    case 'jpeg': {
+      if (draft && typeof OffscreenCanvas !== 'undefined') {
+        // The browser's own JPEG encoder is many times faster than MozJPEG, which is all a draft needs.
+        const canvas = new OffscreenCanvas(imageData.width, imageData.height)
+        canvas.getContext('2d')!.putImageData(toImageData(imageData), 0, 0)
+        const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: quality / 100 })
+        return blob.arrayBuffer()
+      }
+      return (await loadJpeg()).encode(imageData, { quality })
+    }
     case 'webp':
-      return webpModule!.encode(imageData, { quality: Math.round((opts.quality ?? 0.85) * 100) })
+      if (lossless) return (await loadWebp()).encode(imageData, { lossless: 1, quality: draft ? 0 : 75, method: draft ? 0 : 4, exact: 1 })
+      return (await loadWebp()).encode(imageData, { quality, method: draft ? 0 : 4 })
     case 'avif':
-      return avifModule!.encode(imageData, { quality: Math.round((opts.quality ?? 0.85) * 100) })
+      // Speed 8 is about twice as fast as the default 6 for files about 2% larger.
+      return (await loadAvif()).encode(imageData, { quality, speed: draft ? 10 : 8, lossless, ...avifTiles(imageData) })
     case 'jxl':
-      return jxlModule!.encode(imageData, { quality: Math.round((opts.quality ?? 0.85) * 100) })
+      return (await loadJxl()).encode(imageData, { quality: lossless ? 100 : quality, lossless, effort: draft ? 1 : 5 })
     case 'bmp':
-      return bmpCodec!.encode(imageData)
+      return (await loadBmp()).encode(imageData)
     case 'tiff':
-      return tiffCodec!.encode(imageData)
-    case 'ico': {
-      return icoCodec!.encode(imageData)
-    }
+      return (await loadTiff()).encode(imageData)
+    case 'ico':
+      return (await loadIco()).encode(imageData)
     default:
       throw new Error(`Unsupported encode format: ${format}`)
   }

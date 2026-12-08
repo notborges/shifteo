@@ -1,0 +1,305 @@
+<template>
+  <section class="intro" aria-labelledby="intro-title">
+    <div class="intro__copy">
+      <h1 id="intro-title" class="intro__title">Smaller files. Same&nbsp;picture.</h1>
+      <p class="intro__lede">
+        Convert photos and screenshots to WebP, AVIF, JPEG or PNG, resize them, and compare with the original before
+        you save.
+      </p>
+
+      <div class="intro__actions">
+        <button class="primary" type="button" @click="emit('choose')">
+          <Icon name="plus" />
+          Choose images
+        </button>
+        <span class="intro__or">or drop them anywhere, or paste with <kbd>{{ pasteKey }}</kbd></span>
+      </div>
+
+      <dl class="facts">
+        <div class="facts__row">
+          <dt>Opens</dt>
+          <dd>PNG, JPEG, WebP, AVIF, HEIC, JPEG XL, SVG, TIFF, BMP and ICO</dd>
+        </div>
+        <div class="facts__row">
+          <dt>Limits</dt>
+          <dd>None on size or on how many</dd>
+        </div>
+        <div class="facts__row">
+          <dt>Uploads</dt>
+          <dd>None. Everything runs on this device</dd>
+        </div>
+      </dl>
+    </div>
+
+    <!-- The sample, shown the way the workspace will show it: original on the left, the result on the right. -->
+    <figure class="sample">
+      <button class="sample__open" type="button" :disabled="loading" @click="trySample">
+        <img
+          class="sample__img"
+          src="/samples/symi-houses-intro.webp"
+          alt="Houses climbing a hillside above the harbour of Symi, Greece"
+          width="1227"
+          height="1534"
+          decoding="async"
+        />
+        <span class="sample__line" aria-hidden="true" />
+        <span class="glass tag tag--left">
+          <span class="tag__title">Original</span>
+          <span class="tag__meta num">JPEG · 3.13 MB</span>
+        </span>
+        <span class="glass tag tag--right">
+          <span class="tag__title">WebP</span>
+          <span class="tag__meta num">657 KB · 79% smaller</span>
+        </span>
+        <span class="sample__call">{{ loading ? 'Opening…' : 'Try it on this photo' }}</span>
+      </button>
+      <figcaption class="sample__credit">Symi, Greece. Photo by Jebulon, CC0</figcaption>
+    </figure>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import Icon from './Icon.vue'
+import { chord } from '@/app/commands'
+import { useWorkspace } from '@/app/stores/workspace'
+import { useToastStore } from '@/app/stores/toast'
+
+const emit = defineEmits<{ (e: 'choose'): void }>()
+const ws = useWorkspace()
+const loading = ref(false)
+const pasteKey = chord('V')
+
+async function trySample() {
+  loading.value = true
+  try {
+    const res = await fetch('/samples/symi-houses.jpg')
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const blob = await res.blob()
+    await ws.addFiles([new File([blob], 'symi-houses.jpg', { type: 'image/jpeg' })])
+  } catch {
+    useToastStore().error('Couldn’t load the sample photo', 'Check your connection and try again.')
+  } finally {
+    loading.value = false
+  }
+}
+</script>
+
+<style scoped>
+.intro {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr);
+  color: var(--screen-ink);
+}
+
+.intro__copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+  padding: 48px clamp(28px, 4.5vw, 64px);
+  overflow-y: auto;
+}
+
+.intro__title {
+  max-width: 9em;
+  font-size: clamp(36px, 3.9vw, 58px);
+  font-weight: 600;
+  font-stretch: 90%;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  text-wrap: balance;
+}
+
+.intro__lede {
+  max-width: 27em;
+  margin-top: 20px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--screen-ink-2);
+}
+
+.intro__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-top: 32px;
+}
+
+.primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 20px 0 15px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #161716;
+  background: #e9e9e3;
+  box-shadow: inset 0 1px 0 #fff, 0 2px 0 #9d9e97;
+  transition: transform 80ms var(--ease), box-shadow 80ms var(--ease);
+}
+
+.primary svg {
+  width: 18px;
+  height: 18px;
+}
+
+.primary:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 #9d9e97;
+}
+
+.intro__or {
+  font-size: 13px;
+  color: var(--screen-ink-2);
+}
+
+kbd {
+  padding: 1px 6px;
+  border-radius: 4px;
+  font: inherit;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22);
+}
+
+/* A spec plate: what goes in, how much, and where it goes. */
+.facts {
+  display: grid;
+  max-width: 30em;
+  margin-top: 44px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.facts__row {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid rgb(255 255 255 / 0.08);
+}
+
+.facts dt {
+  color: var(--screen-ink-2);
+}
+
+.facts dd {
+  color: var(--screen-ink);
+}
+
+/* The sample bleeds to the edges of the screen. */
+.sample {
+  position: relative;
+  min-height: 0;
+}
+
+.sample__open {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  background: #1d1e1d;
+  cursor: pointer;
+}
+
+.sample__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 700ms var(--ease), filter 300ms;
+}
+
+.sample__open:hover .sample__img {
+  transform: scale(1.02);
+}
+
+.sample__open:disabled .sample__img {
+  filter: brightness(0.7);
+}
+
+.sample__line {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 1px;
+  margin-left: -0.5px;
+  background: rgb(255 255 255 / 0.9);
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.25);
+}
+
+/* The way in sits where the comparison's handle would be. */
+.sample__call {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  padding: 11px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  border-radius: 9px;
+  color: #161716;
+  background: #e9e9e3;
+  box-shadow: inset 0 1px 0 #fff, 0 6px 20px -4px rgb(0 0 0 / 0.55);
+  transform: translate(-50%, -50%);
+  transition: transform 220ms var(--spring);
+}
+
+.sample__open:hover .sample__call {
+  transform: translate(-50%, -50%) scale(1.04);
+}
+
+.sample__open:focus-visible {
+  outline: none;
+}
+
+.sample__open:focus-visible .sample__call {
+  outline: 2px solid #e9e9e3;
+  outline-offset: 3px;
+}
+
+.sample__credit {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  max-width: calc(50% - 24px);
+  font-size: 11.5px;
+  text-align: right;
+  color: rgb(255 255 255 / 0.82);
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.7);
+  pointer-events: none;
+}
+
+@media (max-width: 1100px) {
+  .intro {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(240px, 1fr);
+  }
+
+  .intro__copy {
+    justify-content: flex-start;
+    padding: 36px 32px 28px;
+  }
+
+  .facts {
+    margin-top: 28px;
+  }
+}
+
+@media (max-width: 900px) {
+  .intro {
+    position: static;
+    grid-template-rows: auto;
+  }
+
+  .intro__copy {
+    padding: 28px 20px 24px;
+  }
+
+  .sample {
+    aspect-ratio: 4 / 3;
+  }
+}
+</style>

@@ -1,29 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import { TEMP_FILE_TTL_MS } from '@/constants/storage'
 
-interface SessionState {
-  phase: 'ready' | 'shifting' | 'done'
-  recipe: {
-    format: string | null
-    resize: number | null
-    cropAspect: string | null
-    brightness: number
-    contrast: number
-    saturation: number
-    sharpness: number
-    filter: string | null
-    rotate: number | null
-    flipH: boolean
-    flipV: boolean
-  }
-  activeImageIndex: number
-}
-
 interface ShifteoDB extends DBSchema {
-  session: {
-    key: string
-    value: SessionState
-  }
   tempFiles: {
     key: string
     value: {
@@ -56,10 +34,6 @@ async function getDB(): Promise<IDBPDatabase<ShifteoDB>> {
 
   dbInstance = await openDB<ShifteoDB>(DB_NAME, DB_VERSION, {
     upgrade(db) {
-      if (!db.objectStoreNames.contains('session')) {
-        db.createObjectStore('session')
-      }
-
       if (!db.objectStoreNames.contains('tempFiles')) {
         const tempStore = db.createObjectStore('tempFiles', { keyPath: 'id' })
         tempStore.createIndex('createdAt', 'createdAt')
@@ -100,34 +74,6 @@ export async function clearAllTempFiles(): Promise<void> {
   } catch (error) {
     console.error('Failed to clear temp files:', error)
     throw error
-  }
-}
-
-export async function storeSessionState(state: SessionState): Promise<void> {
-  try {
-    const db = await getDB()
-    await db.put('session', state, 'session-state')
-  } catch (error) {
-    console.error('Failed to store session state:', error)
-  }
-}
-
-export async function restoreSessionState(): Promise<SessionState | null> {
-  try {
-    const db = await getDB()
-    return (await db.get('session', 'session-state')) as SessionState | undefined ?? null
-  } catch (error) {
-    console.error('Failed to restore session state:', error)
-    return null
-  }
-}
-
-export async function clearSessionState(): Promise<void> {
-  try {
-    const db = await getDB()
-    await db.delete('session', 'session-state')
-  } catch (error) {
-    console.error('Failed to clear session state:', error)
   }
 }
 

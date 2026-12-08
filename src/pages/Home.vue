@@ -1,412 +1,326 @@
 <template>
   <div
-    class="home-page"
-    @dragenter="handlePageDragEnter"
-    @dragover.prevent="handlePageDragOver"
-    @dragleave="handlePageDragLeave"
-    @drop.prevent="handlePageDrop"
+    class="device"
+    @dragenter.prevent="onDragEnter"
+    @dragover.prevent
+    @dragleave="onDragLeave"
+    @drop.prevent="onDrop"
   >
-    <Transition name="drag-overlay">
-      <div v-if="isPageDragging && state !== 'idle' && (state !== 'images' || imageProcessorPhase === 'ready')" class="page-drag-overlay">
-        <div class="page-drag-warmth"></div>
+    <div class="shell" :class="{ 'shell--empty': empty }">
+      <TopBar class="shell__top" @shortcuts="showShortcuts = true" />
 
-        <div class="page-drag-words">
-          <span class="page-drag-word page-drag-word--add">Add</span>
-          <span class="page-drag-word page-drag-word--more">more</span>
+      <main class="stage">
+        <div class="bezel">
+          <div class="screen" :class="{ 'screen--empty': empty }">
+            <CompareView v-if="!empty" :cropping="cropping" @crop-done="cropping = false" />
+            <DropIntro v-else @choose="choose" />
+
+            <Transition name="fade">
+              <div v-if="dragging" class="drop" aria-hidden="true">
+                <p>Let go to add {{ empty ? 'your images' : 'more images' }}</p>
+              </div>
+            </Transition>
+          </div>
         </div>
 
-        <div class="page-drag-gateway">
-          <div class="page-drag-ring"></div>
-        </div>
+        <template v-if="!empty">
+          <ResultLine :cropping="cropping" @crop="cropping = !cropping" />
+          <Tray @add="choose" />
+        </template>
+      </main>
 
-        <div class="page-drag-formats">
-          <span>png</span>
-          <span>jpg</span>
-          <span>webp</span>
-          <span>avif</span>
-          <span>heic</span>
-          <span>svg</span>
-        </div>
-      </div>
-    </Transition>
+      <aside class="controls" aria-label="Output settings">
+        <FormatKeys />
+        <QualityKnob />
+        <SizeControl />
+        <ShiftPanel class="controls__bottom" />
+      </aside>
+    </div>
 
-    <DropZone
-      v-if="state === 'idle'"
-      @files="handleFilesDropped"
+    <ShortcutsDialog :open="showShortcuts" @close="showShortcuts = false" />
+
+    <input
+      ref="fileInput"
+      class="sr-only"
+      type="file"
+      multiple
+      :accept="SUPPORTED_INPUT_ACCEPT"
+      tabindex="-1"
+      aria-hidden="true"
+      @change="onPicked"
     />
-
-    <ImageProcessor
-      v-else-if="state === 'images'"
-      :initial-files="pendingFiles"
-      :initial-state="restoredSessionState"
-      @reset="handleReset"
-      @phase-change="imageProcessorPhase = $event"
-    />
-
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
-import DropZone from '@/components/DropZone.vue'
-import ImageProcessor from '@/components/ImageProcessor.vue'
-import { useQueueStore } from '@/app/stores/queue'
-import { useToastStore } from '@/app/stores/toast'
-import { restoreQueueJobs, restoreSessionState, storeQueueJob, clearSessionState } from '@/utils/idb'
-import { getImageDimensions, generateThumbnail } from '@/utils/file'
-import { isFormatSupported } from '@/utils/format'
-import { QUEUE_THUMBNAIL_SIZE } from '@/constants/image'
-import type { ExtendedImageFormat } from '@/constants/image'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import TopBar from '@/components/TopBar.vue'
+import CompareView from '@/components/CompareView.vue'
+import DropIntro from '@/components/DropIntro.vue'
+import ResultLine from '@/components/ResultLine.vue'
+import Tray from '@/components/Tray.vue'
+import FormatKeys from '@/components/FormatKeys.vue'
+import QualityKnob from '@/components/QualityKnob.vue'
+import SizeControl from '@/components/SizeControl.vue'
+import ShiftPanel from '@/components/ShiftPanel.vue'
+import ShortcutsDialog from '@/components/ShortcutsDialog.vue'
+import { PRIMARY_FORMATS } from '@/app/output'
+import { sendCommand, shortcutFor, type Command } from '@/app/commands'
+import { useWorkspace } from '@/app/stores/workspace'
+import { SUPPORTED_INPUT_ACCEPT } from '@/constants/image'
 
-type AppState = 'idle' | 'images'
+const ws = useWorkspace()
+const fileInput = ref<HTMLInputElement | null>(null)
+const dragging = ref(false)
+const cropping = ref(false)
+const showShortcuts = ref(false)
+const empty = computed(() => !ws.items.length)
+let dragDepth = 0
 
-const queueStore = useQueueStore()
-const toastStore = useToastStore()
-
-const state = ref<AppState>('idle')
-const pendingFiles = ref<File[]>([])
-const imageProcessorPhase = ref<'ready' | 'shifting' | 'done'>('ready')
-
-const restoredSessionState = ref<{
-  phase?: 'ready' | 'shifting' | 'done'
-  recipe?: {
-    format: string | null
-    resize: number | null
-    cropAspect: string | null
-    brightness: number
-    contrast: number
-    saturation: number
-    sharpness: number
-    filter: string | null
-    rotate: number | null
-    flipH: boolean
-    flipV: boolean
-  }
-  activeImageIndex?: number
-} | undefined>(undefined)
-
-const isPageDragging = ref(false)
-const dragCounter = ref(0)
-
-function isImageFile(file: File): boolean {
-  return isFormatSupported(file)
+function choose() {
+  fileInput.value?.click()
 }
 
-function classifyFiles(files: File[]): { images: File[]; unsupported: File[] } {
-  const images: File[] = []
-  const unsupported: File[] = []
-
-  for (const file of files) {
-    if (isImageFile(file)) {
-      images.push(file)
-    } else {
-      unsupported.push(file)
-    }
-  }
-
-  return { images, unsupported }
+function onPicked(event: Event) {
+  const input = event.target as HTMLInputElement
+  const files = Array.from(input.files ?? [])
+  input.value = ''
+  if (files.length) void ws.addFiles(files)
 }
 
-async function addImagesToQueue(images: File[]) {
-  for (const file of images) {
-    const id = queueStore.addJob({ file, status: 'idle', originalDimensions: undefined, thumbnail: undefined })
-    const [dims, thumb] = await Promise.all([
-      getImageDimensions(file).catch(() => null),
-      generateThumbnail(file, QUEUE_THUMBNAIL_SIZE).catch(() => null)
-    ])
-    queueStore.updateJob(id, { originalDimensions: dims || undefined, thumbnail: thumb || undefined })
-    const tb = thumb ? await fetch(thumb).then(response => response.blob()).catch(() => undefined) : undefined
-    await storeQueueJob({ id, file, originalDimensions: dims || undefined, thumbnailBlob: tb })
-  }
+function hasFiles(event: DragEvent) {
+  return Array.from(event.dataTransfer?.types ?? []).includes('Files')
 }
 
-function handleFilesDropped(files: File[]) {
-  isPageDragging.value = false
-  dragCounter.value = 0
-
-  const { images, unsupported } = classifyFiles(files)
-
-  if (unsupported.length > 0) {
-    toastStore.warning(
-      'Unsupported Files',
-      `${unsupported.length} file${unsupported.length > 1 ? 's' : ''} skipped (unsupported format)`
-    )
-  }
-
-  if (images.length > 0) {
-    if (state.value === 'images') {
-      if (imageProcessorPhase.value !== 'ready') {
-        return
-      }
-      addImagesToQueue(images)
-      toastStore.success('Added', `${images.length} image${images.length > 1 ? 's' : ''} added`)
-    } else {
-      pendingFiles.value = images
-      state.value = 'images'
-    }
-  }
+function onDragEnter(event: DragEvent) {
+  if (!hasFiles(event)) return
+  dragDepth++
+  dragging.value = true
 }
 
-async function handleReset() {
-  await queueStore.clearAll()
-  await clearSessionState()
-  pendingFiles.value = []
-  restoredSessionState.value = undefined
-  imageProcessorPhase.value = 'ready'
-  state.value = 'idle'
+function onDragLeave() {
+  dragDepth = Math.max(0, dragDepth - 1)
+  if (dragDepth === 0) dragging.value = false
 }
 
-function handlePageDragEnter(event: DragEvent) {
+function onDrop(event: DragEvent) {
+  dragDepth = 0
+  dragging.value = false
+  const files = Array.from(event.dataTransfer?.files ?? [])
+  if (files.length) void ws.addFiles(files)
+}
+
+function onPaste(event: ClipboardEvent) {
+  const target = event.target instanceof Element ? event.target : null
+  if (target?.closest('input, textarea, [contenteditable="true"]')) return
+  const files = Array.from(event.clipboardData?.files ?? [])
+  if (!files.length) return
   event.preventDefault()
-  dragCounter.value++
-  if (event.dataTransfer?.types.includes('Files')) isPageDragging.value = true
+  void ws.addFiles(files)
 }
 
-function handlePageDragOver(event: DragEvent) {
-  event.preventDefault()
-  if (event.dataTransfer?.types.includes('Files')) isPageDragging.value = true
-}
-
-function handlePageDragLeave() {
-  dragCounter.value--
-  if (dragCounter.value <= 0) { dragCounter.value = 0; isPageDragging.value = false }
-}
-
-function handlePageDrop(event: DragEvent) {
-  isPageDragging.value = false
-  dragCounter.value = 0
-  const files = Array.from(event.dataTransfer?.files || [])
-  if (files.length > 0) {
-    event.preventDefault()
-    event.stopPropagation()
-    handleFilesDropped(files)
+function onKey(event: KeyboardEvent) {
+  if (event.key === 'Escape') {
+    if (showShortcuts.value) showShortcuts.value = false
+    else if (cropping.value) cropping.value = false
+    return
   }
+  const command = shortcutFor(event)?.command
+  if (!command) return
+  const target = event.target instanceof Element ? event.target : null
+  // ⌘S saves the images from anywhere, instead of the browser saving the page.
+  if (command !== 'download-all' && target?.closest('input, textarea, select, [role="dialog"]')) return
+  if (run(command, event, target)) event.preventDefault()
 }
 
-async function handlePaste(event: ClipboardEvent) {
-  const target = event.target as HTMLElement
-  if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) return
-
-  const items = event.clipboardData?.items
-  if (!items) return
-
-  const imageFiles: File[] = []
-  for (const item of Array.from(items)) {
-    if (item.type.startsWith('image/')) {
-      const file = item.getAsFile()
-      if (file) {
-        const ext = file.type.split('/')[1] || 'png'
-        const pastedFile = new File([file], `pasted-image-${Date.now()}.${ext}`, { type: file.type })
-        imageFiles.push(pastedFile)
-      }
+/** Run a shortcut's command. Home runs the ones about the workspace; components run the rest. */
+function run(command: Command, event: KeyboardEvent, target: Element | null): boolean {
+  switch (command) {
+    case 'add':
+      choose()
+      return true
+    case 'shortcuts':
+      showShortcuts.value = !showShortcuts.value
+      return true
+    case 'format': {
+      const f = PRIMARY_FORMATS[Number(event.key) - 1]
+      if (f) ws.updateSettings({ format: f.id })
+      return true
     }
-  }
-
-  if (imageFiles.length > 0) {
-    event.preventDefault()
-    handleFilesDropped(imageFiles)
-    toastStore.success('Pasted', `${imageFiles.length} image${imageFiles.length > 1 ? 's' : ''} added from clipboard`)
+    case 'quality': {
+      const q = ws.settings.quality + (event.key === ']' ? 5 : -5)
+      ws.updateSettings({ quality: Math.max(1, Math.min(100, Math.round(q / 5) * 5 || 1)) })
+      return true
+    }
+    case 'download-all':
+      // Holding the keys down saves once.
+      if (!event.repeat) sendCommand(command)
+      return true
+    case 'crop':
+      if (empty.value) return false
+      cropping.value = !cropping.value
+      return true
+    case 'step':
+      // Sliders and radio groups use the arrows themselves.
+      if (ws.items.length < 2 || cropping.value || target?.closest('[role="slider"], [role="radiogroup"]')) return false
+      ws.selectOffset(event.key === 'ArrowRight' ? 1 : -1)
+      return true
+    case 'remove':
+      if (!target?.closest('[role="option"]') || !ws.selected) return false
+      void ws.remove(ws.selected.id)
+      return true
+    case 'copy':
+      // With text selected, ⌘C copies the text.
+      if (empty.value || window.getSelection()?.toString()) return false
+      sendCommand(command)
+      return true
+    default:
+      if (empty.value || cropping.value) return false
+      sendCommand(command)
+      return true
   }
 }
 
-onMounted(async () => {
-  document.addEventListener('paste', handlePaste)
-
-  const sessionState = await restoreSessionState()
-
-  const restoredJobs = await restoreQueueJobs()
-  if (restoredJobs.length > 0) {
-    for (const job of restoredJobs) {
-      const status = job.status === 'completed' ? 'completed' : 'idle'
-      queueStore.restoreJob({
-        id: job.id,
-        file: job.file,
-        status: status,
-        originalDimensions: job.originalDimensions,
-        thumbnail: job.thumbnailUrl,
-        result: job.resultBlob,
-        outputDimensions: job.outputDimensions,
-        outputFormat: job.outputFormat as ExtendedImageFormat | undefined
-      })
-    }
-
-    if (sessionState) {
-      restoredSessionState.value = sessionState
-    }
-
-    state.value = 'images'
-  }
+watch(() => ws.selected?.id, () => {
+  cropping.value = false
 })
 
-onUnmounted(() => {
-  document.removeEventListener('paste', handlePaste)
+onMounted(() => {
+  window.addEventListener('paste', onPaste)
+  window.addEventListener('keydown', onKey)
+  void ws.restore()
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('paste', onPaste)
+  window.removeEventListener('keydown', onKey)
 })
 </script>
 
 <style scoped>
-.home-page {
-  position: fixed;
-  inset: 0;
+.stage {
   display: flex;
   flex-direction: column;
-  background: var(--bg-void);
+  gap: 14px;
+  min-width: 0;
+  min-height: 0;
 }
 
-.page-drag-overlay {
-  position: fixed;
+.bezel {
+  flex: 1;
+}
+
+.screen {
+  overflow: hidden;
+}
+
+.drop {
+  position: absolute;
   inset: 0;
-  background: rgba(16, 18, 22, 0.96);
-  z-index: 1000;
-}
-
-.page-drag-warmth {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 500px;
-  height: 500px;
-  background: radial-gradient(
-    circle,
-    rgba(var(--immersive-accent-rgb), 0.22) 0%,
-    rgba(var(--immersive-accent-rgb), 0.1) 40%,
-    transparent 60%
-  );
-  filter: blur(60px);
-  pointer-events: none;
-  animation: warmth-grow 0.5s var(--ease-immersive) forwards;
-}
-
-@keyframes warmth-grow {
-  from {
-    transform: translate(-50%, -50%) scale(0.8);
-    opacity: 0;
-  }
-  to {
-    transform: translate(-50%, -50%) scale(1.4);
-    opacity: 1;
-  }
-}
-
-.page-drag-words {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0;
-  pointer-events: none;
   z-index: 10;
-}
-
-.page-drag-word {
-  font-family: var(--font-display);
-  font-size: clamp(48px, 12vw, 80px);
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  line-height: 0.9;
-  color: var(--immersive-text-bright);
-}
-
-.page-drag-word--add {
-  animation: word-part-up 0.6s var(--ease-immersive) forwards;
-}
-
-.page-drag-word--more {
-  animation: word-part-down 0.6s var(--ease-immersive) forwards;
-}
-
-@keyframes word-part-up {
-  from {
-    transform: translateY(0) translateX(0) rotate(0deg);
-    opacity: 1;
-  }
-  to {
-    transform: translateY(-40px) translateX(-30px) rotate(-2deg);
-    opacity: 0.7;
-  }
-}
-
-@keyframes word-part-down {
-  from {
-    transform: translateY(0) translateX(0) rotate(0deg);
-    opacity: 1;
-  }
-  to {
-    transform: translateY(40px) translateX(30px) rotate(2deg);
-    opacity: 0.7;
-  }
-}
-
-.page-drag-gateway {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 180px;
-  height: 180px;
+  display: grid;
+  place-items: center;
+  background: rgb(10 10 10 / 0.82);
   pointer-events: none;
-  animation: gateway-appear 0.5s var(--ease-immersive) forwards;
 }
 
-@keyframes gateway-appear {
-  from {
-    opacity: 0;
-    width: 100px;
-    height: 100px;
-  }
-  to {
-    opacity: 1;
-    width: 180px;
-    height: 180px;
-  }
-}
-
-.page-drag-ring {
+.drop::after {
+  content: '';
   position: absolute;
-  inset: 0;
-  border: 2px solid var(--immersive-accent-border-hover);
-  border-radius: 50%;
+  inset: 10px;
+  border: 1.5px dashed rgb(255 255 255 / 0.4);
+  border-radius: 6px;
 }
 
-.page-drag-formats {
-  position: absolute;
-  bottom: 120px;
-  left: 50%;
+.drop p {
+  font-size: 15px;
+  font-weight: 550;
+  color: var(--screen-ink);
+}
+
+.controls {
   display: flex;
-  gap: 20px;
-  pointer-events: none;
-  animation: formats-rise 0.6s var(--ease-immersive) forwards;
+  flex-direction: column;
+  gap: 30px;
+  min-height: 0;
+  /* Room inside the scroll box for focus rings and key shadows, taken back outside. */
+  margin: -4px -10px -12px -4px;
+  padding: 4px 10px 12px 4px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
 }
 
-@keyframes formats-rise {
-  from {
-    transform: translateX(-50%) translateY(40px);
-    opacity: 0;
+/* Shorter screens: the column tightens so everything still fits without scrolling. */
+@media (min-width: 901px) and (max-height: 940px) {
+  .controls {
+    gap: 16px;
   }
-  to {
-    transform: translateX(-50%) translateY(0);
-    opacity: 1;
+}
+
+@media (min-width: 901px) and (max-height: 760px) {
+  .controls {
+    gap: 12px;
   }
 }
 
-.page-drag-formats span {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--immersive-text-bright);
+.controls__bottom {
+  margin-top: auto;
 }
 
-.drag-overlay-enter-active,
-.drag-overlay-leave-active {
-  transition: opacity var(--duration-normal) ease;
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 160ms var(--ease);
 }
 
-.drag-overlay-enter-from,
-.drag-overlay-leave-to {
+.fade-enter-from,
+.fade-leave-to {
   opacity: 0;
+}
+
+/* Phone and small tablet: one column that scrolls, with the download key docked below. */
+@media (max-width: 900px) {
+  .shell {
+    display: block;
+    padding-bottom: 112px;
+  }
+
+  .shell--empty {
+    padding-bottom: 32px;
+  }
+
+  .stage {
+    margin-bottom: 32px;
+  }
+
+  .bezel {
+    flex: none;
+    height: clamp(340px, 52vh, 480px);
+  }
+
+  .shell--empty .bezel {
+    height: auto;
+  }
+
+  .controls {
+    overflow: visible;
+  }
+
+  .controls__bottom {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 30;
+    padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
+    background: var(--body);
+    box-shadow: 0 -1px 0 var(--line);
+  }
+
+  .shell--empty .controls__bottom {
+    position: static;
+    padding: 0;
+    box-shadow: none;
+  }
 }
 </style>
