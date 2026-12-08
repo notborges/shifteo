@@ -21,6 +21,14 @@
       Once the page has loaded, it keeps working without an internet connection.
     </p>
 
+    <h2 id="offline">It works offline</h2>
+    <p>
+      Your first visit to any page downloads Shifteo and all of its converters, about 20 MB, and your browser keeps
+      a copy. After that, Shifteo opens and converts without an internet connection, every format included.
+      To check, open Shifteo once, turn on airplane mode, reload and convert a picture. If your browser clears this
+      site’s data, the next visit downloads it again.
+    </p>
+
     <h2 id="storage">What’s stored, and for how long</h2>
     <p>
       So a reload doesn’t lose your work, Shifteo keeps the images you add and your settings in this browser’s
@@ -54,6 +62,7 @@ import { SOURCE_REPOSITORY_URL } from '@/constants/site'
 
 const sections = [
   { id: 'device', title: 'Everything happens on your device' },
+  { id: 'offline', title: 'It works offline' },
   { id: 'storage', title: 'What’s stored, and for how long' },
   { id: 'metadata', title: 'Metadata is removed' },
   { id: 'tracking', title: 'No tracking' },
