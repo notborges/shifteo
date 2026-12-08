@@ -1,88 +1,41 @@
 <template>
-  <div class="licenses-page">
-    <div class="ambient">
-      <div class="ambient-orb ambient-orb--1"></div>
-      <div class="ambient-orb ambient-orb--2"></div>
-    </div>
+  <DocPage
+    title="Licenses"
+    lede="Shifteo is built on open-source software. These are the projects it ships, and their licences."
+    :sections="sections"
+  >
+    <section v-for="group in groups" :key="group.id" class="group">
+      <h2 :id="group.id">{{ group.title }}</h2>
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Project</th>
+            <th scope="col" class="table__use">Used for</th>
+            <th scope="col" class="table__license">Licence</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="item in group.items" :key="item.name">
+            <td><a :href="item.url" target="_blank" rel="noreferrer noopener">{{ item.name }}</a></td>
+            <td class="table__use">{{ item.description }}</td>
+            <td class="table__license"><span class="badge">{{ item.license }}</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
 
-    <SiteNav />
-
-    <div class="scroll-container">
-      <div class="content">
-        <header class="hero">
-          <h1 class="hero-title">Licenses</h1>
-          <p class="hero-subtitle">Third-party software used by Shifteo</p>
-        </header>
-
-        <div class="categories">
-          <section class="category">
-            <div class="category-header">
-              <h2 class="category-title">Image Codecs</h2>
-              <span class="category-count">{{ imageCodecs.length }}</span>
-            </div>
-            <div class="card-grid">
-              <a v-for="item in imageCodecs" :key="item.name" :href="item.url" target="_blank" rel="noreferrer noopener" class="card">
-                <span class="card-name">{{ item.name }}</span>
-                <span class="card-desc">{{ item.description }}</span>
-                <span class="card-license">{{ item.license }}</span>
-              </a>
-            </div>
-          </section>
-
-          <section class="category">
-            <div class="category-header">
-              <h2 class="category-title">Image Processing</h2>
-              <span class="category-count">{{ imageProcessing.length }}</span>
-            </div>
-            <div class="card-grid">
-              <a v-for="item in imageProcessing" :key="item.name" :href="item.url" target="_blank" rel="noreferrer noopener" class="card">
-                <span class="card-name">{{ item.name }}</span>
-                <span class="card-desc">{{ item.description }}</span>
-                <span class="card-license">{{ item.license }}</span>
-              </a>
-            </div>
-          </section>
-
-          <section class="category">
-            <div class="category-header">
-              <h2 class="category-title">Application</h2>
-              <span class="category-count">{{ application.length }}</span>
-            </div>
-            <div class="card-grid">
-              <a v-for="item in application" :key="item.name" :href="item.url" target="_blank" rel="noreferrer noopener" class="card">
-                <span class="card-name">{{ item.name }}</span>
-                <span class="card-desc">{{ item.description }}</span>
-                <span class="card-license">{{ item.license }}</span>
-              </a>
-            </div>
-          </section>
-
-          <section class="category">
-            <div class="category-header">
-              <h2 class="category-title">Utilities</h2>
-              <span class="category-count">{{ utilities.length }}</span>
-            </div>
-            <div class="card-grid">
-              <a v-for="item in utilities" :key="item.name" :href="item.url" target="_blank" rel="noreferrer noopener" class="card">
-                <span class="card-name">{{ item.name }}</span>
-                <span class="card-desc">{{ item.description }}</span>
-                <span class="card-license">{{ item.license }}</span>
-              </a>
-            </div>
-          </section>
-        </div>
-
-        <footer class="attribution">
-          <p>"This software is based in part on the work of the Independent JPEG Group"</p>
-          <p class="attribution-note">Full license texts are available from the upstream repositories.</p>
-        </footer>
-      </div>
-    </div>
-  </div>
+    <h2 id="notices">Notices</h2>
+    <p>This software is based in part on the work of the Independent JPEG Group.</p>
+    <p>
+      The sample photo, “Symi houses Greece” by Jebulon, is dedicated to the public domain (CC0) and is
+      <a href="https://commons.wikimedia.org/w/index.php?curid=15148239" target="_blank" rel="noreferrer noopener">on Wikimedia Commons</a>.
+    </p>
+    <p>The full text of each licence is in that project’s repository.</p>
+  </DocPage>
 </template>
 
 <script setup lang="ts">
-import SiteNav from '@/components/SiteNav.vue'
+import DocPage from '@/components/DocPage.vue'
 
 interface License {
   name: string
@@ -91,219 +44,110 @@ interface License {
   url: string
 }
 
-const imageCodecs: License[] = [
-  { name: '@jsquash/png', description: 'PNG encoding and decoding', license: 'Apache-2.0', url: 'https://github.com/jamsinclair/jSquash' },
-  { name: '@jsquash/jpeg', description: 'JPEG encoding and decoding', license: 'Apache-2.0', url: 'https://github.com/jamsinclair/jSquash' },
-  { name: '@jsquash/webp', description: 'WebP encoding and decoding', license: 'Apache-2.0', url: 'https://github.com/jamsinclair/jSquash' },
-  { name: '@jsquash/avif', description: 'AVIF encoding and decoding', license: 'Apache-2.0', url: 'https://github.com/jamsinclair/jSquash' },
-  { name: '@jsquash/jxl', description: 'JPEG XL encoding and decoding', license: 'Apache-2.0', url: 'https://github.com/jamsinclair/jSquash' },
-  { name: 'libheif-js', description: 'HEIC and HEIF decoding', license: 'LGPL-3.0', url: 'https://github.com/catdad-experiments/libheif-js' },
-  { name: 'UTIF.js', description: 'TIFF encoding and decoding', license: 'MIT', url: 'https://github.com/photopea/UTIF.js' },
-  { name: 'icojs', description: 'ICO file parsing', license: 'MIT', url: 'https://github.com/egy186/icojs' }
+const groups: { id: string; title: string; items: License[] }[] = [
+  {
+    id: 'codecs',
+    title: 'Image codecs',
+    items: [
+      { name: '@jsquash/png', description: 'PNG encoding and decoding', license: 'Apache-2.0', url: 'https://github.com/jamsinclair/jSquash' },
+      { name: '@jsquash/jpeg', description: 'JPEG encoding and decoding', license: 'Apache-2.0', url: 'https://github.com/jamsinclair/jSquash' },
+      { name: '@jsquash/webp', description: 'WebP encoding and decoding', license: 'Apache-2.0', url: 'https://github.com/jamsinclair/jSquash' },
+      { name: '@jsquash/avif', description: 'AVIF encoding and decoding', license: 'Apache-2.0', url: 'https://github.com/jamsinclair/jSquash' },
+      { name: '@jsquash/jxl', description: 'JPEG XL encoding and decoding', license: 'Apache-2.0', url: 'https://github.com/jamsinclair/jSquash' },
+      { name: 'libheif-js', description: 'HEIC and HEIF decoding', license: 'LGPL-3.0', url: 'https://github.com/catdad-experiments/libheif-js' },
+      { name: 'UTIF.js', description: 'TIFF encoding and decoding', license: 'MIT', url: 'https://github.com/photopea/UTIF.js' },
+      { name: 'icojs', description: 'ICO file parsing', license: 'MIT', url: 'https://github.com/egy186/icojs' }
+    ]
+  },
+  {
+    id: 'processing',
+    title: 'Image processing',
+    items: [
+      { name: '@jsquash/resize', description: 'Resizing', license: 'Apache-2.0', url: 'https://github.com/jamsinclair/jSquash' },
+      { name: '@jsquash/oxipng', description: 'Lossless PNG optimisation', license: 'Apache-2.0', url: 'https://github.com/jamsinclair/jSquash' }
+    ]
+  },
+  {
+    id: 'application',
+    title: 'Application',
+    items: [
+      { name: 'Vue', description: 'Interface framework', license: 'MIT', url: 'https://github.com/vuejs/core' },
+      { name: 'Vue Router', description: 'Pages', license: 'MIT', url: 'https://github.com/vuejs/router' },
+      { name: 'Pinia', description: 'State', license: 'MIT', url: 'https://github.com/vuejs/pinia' },
+      { name: 'Vite', description: 'Build tooling', license: 'MIT', url: 'https://github.com/vitejs/vite' },
+      { name: 'idb', description: 'Browser storage', license: 'ISC', url: 'https://github.com/jakearchibald/idb' },
+      { name: 'JSZip', description: 'Zip downloads', license: 'MIT', url: 'https://github.com/Stuk/jszip' },
+      { name: 'Archivo', description: 'Typeface', license: 'OFL-1.1', url: 'https://github.com/Omnibus-Type/Archivo' }
+    ]
+  }
 ]
 
-const imageProcessing: License[] = [
-  { name: 'Photon', description: 'Image filters and adjustments', license: 'Apache-2.0', url: 'https://github.com/silvia-odwyer/photon' },
-  { name: '@jsquash/resize', description: 'Image resizing', license: 'Apache-2.0', url: 'https://github.com/jamsinclair/jSquash' },
-  { name: '@jsquash/oxipng', description: 'Lossless PNG optimization', license: 'Apache-2.0', url: 'https://github.com/jamsinclair/jSquash' }
-]
-
-const application: License[] = [
-  { name: 'Vue', description: 'User interface framework', license: 'MIT', url: 'https://github.com/vuejs/core' },
-  { name: 'Vue Router', description: 'Client-side routing', license: 'MIT', url: 'https://github.com/vuejs/router' },
-  { name: 'Pinia', description: 'State management', license: 'MIT', url: 'https://github.com/vuejs/pinia' },
-  { name: 'Vite', description: 'Build tooling', license: 'MIT', url: 'https://github.com/vitejs/vite' }
-]
-
-const utilities: License[] = [
-  { name: 'idb', description: 'IndexedDB wrapper', license: 'ISC', url: 'https://github.com/jakearchibald/idb' },
-  { name: 'JSZip', description: 'ZIP file creation', license: 'MIT', url: 'https://github.com/Stuk/jszip' },
-  { name: '@lucide/vue', description: 'Interface icons', license: 'ISC', url: 'https://github.com/lucide-icons/lucide' }
-]
+const sections = [...groups.map(g => ({ id: g.id, title: g.title })), { id: 'notices', title: 'Notices' }]
 </script>
 
 <style scoped>
-.licenses-page {
-  position: fixed;
-  inset: 0;
-  background: var(--bg-void);
-  overflow: hidden;
+.table {
+  width: 100%;
+  table-layout: fixed;
+  margin: 14px 0 40px;
+  border-collapse: collapse;
+  font-size: 14.5px;
 }
 
-.ambient {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
+.table th {
+  padding: 0 12px 10px 0;
+  text-align: left;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--screen-ink-2);
+  border-bottom: 1px solid rgb(255 255 255 / 0.14);
 }
 
-.ambient-orb {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(100px);
+.table td {
+  padding: 11px 12px 11px 0;
+  border-bottom: 1px solid rgb(255 255 255 / 0.07);
+  vertical-align: baseline;
 }
 
-.ambient-orb--1 {
-  top: -20%;
-  right: -10%;
-  width: 600px;
-  height: 600px;
-  background: radial-gradient(circle, rgba(var(--immersive-accent-rgb), 0.09) 0%, rgba(var(--immersive-accent-rgb), 0.035) 50%, transparent 70%);
-}
-
-.ambient-orb--2 {
-  bottom: -30%;
-  left: -15%;
-  width: 800px;
-  height: 800px;
-  background: radial-gradient(circle, rgba(var(--immersive-accent-rgb), 0.06) 0%, rgba(var(--immersive-accent-rgb), 0.025) 50%, transparent 70%);
-}
-
-.scroll-container {
-  position: absolute;
-  inset: 0;
-  overflow-y: auto;
-  padding: 100px 32px 80px;
-}
-
-.content {
-  max-width: 900px;
-  margin: 0 auto;
-}
-
-.hero {
-  margin-bottom: 48px;
-  text-align: center;
-}
-
-.hero-title {
-  margin-bottom: 12px;
-  color: var(--immersive-text-bright);
-  font-family: var(--font-display);
-  font-size: clamp(32px, 8vw, 48px);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-
-.hero-subtitle {
-  color: var(--immersive-text-dim);
-  font-size: 15px;
-}
-
-.categories {
-  display: flex;
-  flex-direction: column;
-  gap: 48px;
-}
-
-.category-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 20px;
-}
-
-.category-title {
-  color: var(--accent-primary);
-  font-family: var(--font-display);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.category-count {
-  padding: 2px 8px;
-  border-radius: 10px;
-  background: var(--immersive-surface);
-  color: var(--immersive-text-muted);
-  font-family: var(--font-mono);
-  font-size: 10px;
-}
-
-.card-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 12px;
-}
-
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 16px 20px;
-  border: 1px solid var(--immersive-border);
-  border-radius: 12px;
-  background: var(--immersive-surface);
+.table a {
+  font-weight: 550;
+  color: var(--screen-ink);
   text-decoration: none;
-  transition: all var(--duration-normal) ease;
 }
 
-.card:hover {
-  border-color: var(--immersive-border-hover);
-  background: rgba(255, 255, 255, 0.065);
-  transform: translateY(-2px);
+.table a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-.card-name {
-  color: var(--immersive-text-bright);
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 600;
+.table th:first-child {
+  width: 34%;
 }
 
-.card:hover .card-name {
-  color: var(--accent-primary);
+.table__use {
+  color: rgb(236 236 231 / 0.7);
 }
 
-.card-desc {
-  color: var(--immersive-text-dim);
+.table__license {
+  width: 104px;
+  text-align: right;
+  white-space: nowrap;
+  padding-right: 0 !important;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 5px;
   font-size: 12px;
-  line-height: 1.4;
-}
-
-.card-license {
-  margin-top: auto;
-  color: var(--immersive-success);
-  font-family: var(--font-mono);
-  font-size: 10px;
-}
-
-.attribution {
-  margin-top: 64px;
-  padding-top: 32px;
-  border-top: 1px solid var(--immersive-border);
-  text-align: center;
-}
-
-.attribution p {
-  margin: 0;
-  color: var(--immersive-text-muted);
-  font-size: 12px;
-  font-style: italic;
-}
-
-.attribution-note {
-  margin-top: 8px !important;
-  font-size: 11px !important;
-  font-style: normal !important;
+  font-variant-numeric: tabular-nums;
+  color: var(--screen-ink);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
 }
 
 @media (max-width: 640px) {
-  .scroll-container {
-    padding: 90px 20px 60px;
-  }
-
-  .hero-title {
-    font-size: 32px;
-  }
-
-  .card-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .categories {
-    gap: 40px;
+  .table__use {
+    display: none;
   }
 }
 </style>
