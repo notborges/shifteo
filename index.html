@@ -2,10 +2,11 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon-v2.svg" />
+    <link rel="icon" type="image/svg+xml" href="/favicon-v3.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="description" content="Convert and transform images locally in your browser without uploads or tracking." />
-    <meta name="theme-color" content="#101216" />
+    <meta name="description" content="Convert and compress images to WebP, AVIF, JPEG or PNG in your browser. Batch resize, compare before and after, and download them all. Nothing is uploaded." />
+    <meta name="theme-color" content="#c9c9c2" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0b0c0b" media="(prefers-color-scheme: dark)" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <meta property="og:title" content="Shifteo — Convert images locally" />
     <meta property="og:description" content="Convert images locally in your browser. Zero uploads. Zero tracking." />
@@ -20,12 +21,16 @@
     <meta name="twitter:description" content="Convert images locally in your browser. Zero uploads. Zero tracking." />
     <meta name="twitter:image" content="https://shifteo.mosi.sh/og-image.png" />
     <meta name="twitter:image:alt" content="Shifteo — convert images locally in your browser" />
-    <title>Shifteo — Convert images locally</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Anybody:wght@400;500;600;700;800;900&family=Instrument+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+    <title>Shifteo — Convert and compress images in your browser</title>
+    <link rel="preload" href="/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      try {
+        var t = localStorage.getItem('shifteo:theme')
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t
+      } catch (e) {}
+    </script>
   </head>
-  <body style="background:#101216">
+  <body>
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -2,8 +2,8 @@
   {
     "name": "home",
     "path": "/",
-    "title": "Shifteo — Convert images locally",
-    "description": "Convert images in your browser without uploads or tracking. PNG, JPEG, WebP, AVIF and more with fine control while everything stays on-device.",
+    "title": "Shifteo — Convert and compress images in your browser",
+    "description": "Convert and compress images to WebP, AVIF, JPEG or PNG in your browser. Batch resize, compare before and after, and download them all. Nothing is uploaded.",
     "priority": 1,
     "changefreq": "weekly",
     "structuredData": [
