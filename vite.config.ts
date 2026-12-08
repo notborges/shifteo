@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { VitePWA } from 'vite-plugin-pwa'
 import wasm from 'vite-plugin-wasm'
+import prerender from './scripts/prerender.mjs'
 
 /*
  * Cross-origin isolation lets the AVIF, JPEG XL and PNG encoders use threads (they need
@@ -41,9 +42,12 @@ export default defineConfig({
     crossOriginIsolation(),
     wasm(),
     vue(),
+    prerender(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'favicon-v3.svg', 'favicon.ico', 'og-image.jpg', 'robots.txt'],
+      // After the prerender, so the service worker precaches the rendered pages.
+      integration: { closeBundleOrder: 'post' },
+      includeAssets: ['favicon.svg', 'favicon-v3.svg', 'favicon.ico'],
       manifest: {
         name: 'Shifteo',
         short_name: 'Shifteo',

@@ -29,6 +29,8 @@ bun run build
 bun run preview
 ```
 
+The build renders each page to static HTML in the installed Google Chrome (`scripts/prerender.mjs`), so search engines, AI crawlers and link previews get the text and metadata without running the app.
+
 `VITE_SITE_URL` is optional. Set it in `.env` when building for a different domain; it is used for canonical URLs and the sitemap.
 
 ## Checks
@@ -63,7 +65,7 @@ src/
   utils/        browser storage and file helpers
   workers/      image processing and format codecs
 tests/e2e/      Playwright browser tests
-  scripts/        sitemap generation
+scripts/        sitemap, page prerender and share image
 ```
 
 The image conversion pipeline runs in a worker pool. Codec modules are loaded only when processing starts, and the build includes the WebAssembly assets needed by the app.

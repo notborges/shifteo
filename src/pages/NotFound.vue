@@ -1,0 +1,14 @@
+<template>
+  <DocPage title="Page not found" lede="There’s nothing at this address." :sections="[]">
+    <p class="statement">This page doesn’t exist.</p>
+    <p>
+      The link may be old or mistyped. The converter is on the <RouterLink to="/">home page</RouterLink>, and how
+      Shifteo handles your images is on the <RouterLink to="/privacy">privacy page</RouterLink>.
+    </p>
+  </DocPage>
+</template>
+
+<script setup lang="ts">
+import { RouterLink } from 'vue-router'
+import DocPage from '@/components/DocPage.vue'
+</script>

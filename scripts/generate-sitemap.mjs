@@ -9,13 +9,8 @@ async function buildSitemap() {
   const entries = await Bun.file(seoDataUrl).json()
 
   const urls = entries
-    .filter((entry) => !entry.noindex)
-    .map((entry) => {
-      const loc = `${BASE_URL}${entry.path}`
-      const priority = typeof entry.priority === 'number' ? entry.priority.toFixed(1) : '0.5'
-      const changefreq = entry.changefreq || 'monthly'
-      return `    <url>\n      <loc>${loc}</loc>\n      <changefreq>${changefreq}</changefreq>\n      <priority>${priority}</priority>\n    </url>`
-    })
+    .filter((entry) => !entry.noindex && !entry.unlisted)
+    .map((entry) => `  <url><loc>${BASE_URL}${entry.path}</loc></url>`)
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`
 

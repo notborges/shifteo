@@ -19,6 +19,12 @@ const routes: RouteRecordRaw[] = [
     name: 'privacy',
     component: () => import('@/pages/Privacy.vue'),
     meta: { seoKey: 'privacy' }
+  },
+  {
+    path: '/:missing(.*)*',
+    name: 'not-found',
+    component: () => import('@/pages/NotFound.vue'),
+    meta: { seoKey: 'not-found' }
   }
 ]
 
@@ -30,7 +36,5 @@ const router = createRouter({
 router.afterEach((to) => {
   applyRouteSeo(to)
 })
-
-applyRouteSeo(router.currentRoute.value)
 
 export default router
