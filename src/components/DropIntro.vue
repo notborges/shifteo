@@ -164,6 +164,13 @@ async function trySample() {
   color: var(--screen-ink-2);
 }
 
+/* Dropping and pasting are for computers. */
+@media (hover: none) and (pointer: coarse) {
+  .intro__or {
+    display: none;
+  }
+}
+
 kbd {
   padding: 1px 6px;
   border-radius: 4px;

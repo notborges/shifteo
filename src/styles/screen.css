@@ -141,3 +141,34 @@
     display: none;
   }
 }
+
+/* A phone's labels keep to two short lines; the pixel sizes are under Size in the controls. */
+@media (max-width: 560px) {
+  .tag {
+    top: 8px;
+    max-width: calc(50% - 14px);
+    padding: 5px 8px 6px;
+    font-size: 12px;
+  }
+
+  .tag--left {
+    left: 8px;
+  }
+
+  .tag--right {
+    right: 8px;
+  }
+
+  .tag__dim {
+    display: none;
+  }
+
+  .screen-bar {
+    right: 8px;
+    left: 8px;
+  }
+
+  .screen-bar--bottom {
+    bottom: 8px;
+  }
+}

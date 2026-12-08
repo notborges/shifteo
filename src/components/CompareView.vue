@@ -83,7 +83,7 @@
       <template v-if="!cropping">
         <div class="glass tag tag--left" :style="{ opacity: leftTagOpacity }">
           <span class="tag__title">Original</span>
-          <span class="tag__meta num">{{ sourceName }} · {{ formatBytes(item.size) }}<template v-if="item.width"> · {{ item.width }} × {{ item.height }}</template></span>
+          <span class="tag__meta num">{{ sourceName }} · {{ formatBytes(item.size) }}<span v-if="item.width" class="tag__dim"> · {{ item.width }} × {{ item.height }}</span></span>
         </div>
 
         <div class="glass tag tag--right" :class="{ 'tag--error': item.status === 'error' }" :style="{ opacity: rightTagOpacity }">
@@ -91,7 +91,7 @@
           <span class="tag__meta num">
             <template v-if="item.status === 'error'">{{ item.error }}</template>
             <template v-else-if="item.result">
-              {{ item.result.draft ? '≈ ' : '' }}{{ formatBytes(item.result.size) }} · {{ item.result.width }} × {{ item.result.height }}
+              {{ item.result.draft ? '≈ ' : '' }}{{ formatBytes(item.result.size) }}<span class="tag__dim"> · {{ item.result.width }} × {{ item.result.height }}</span>
             </template>
             <template v-else-if="item.status === 'working'">Converting… {{ Math.round(item.progress * 100) }}%</template>
             <template v-else>Waiting to convert</template>

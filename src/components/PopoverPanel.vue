@@ -100,13 +100,17 @@ onBeforeUnmount(() => {
   box-shadow: inset 0 1px 0 var(--hl), 0 0 0 0.5px var(--cap-seam);
 }
 
+/* On a phone it docks at the bottom, over the download key, leaving the most of the picture in view. */
 @media (max-width: 900px) {
   .popover {
     position: fixed;
     right: 12px;
-    bottom: 96px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
     left: 12px;
+    z-index: 40;
     width: auto;
+    max-height: calc(100dvh - 140px);
+    overflow-y: auto;
   }
 }
 </style>

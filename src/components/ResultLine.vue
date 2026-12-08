@@ -77,16 +77,16 @@
       </button>
       <button
         ref="saveButton"
-        v-tip="{ text: saved ? 'Saved' : `Download ${outputName}`, keys: ['D'] }"
+        v-tip="sharing ? null : { text: saved ? 'Saved' : `Download ${outputName}`, keys: ['D'] }"
         class="tool tool--save"
         :class="{ 'is-saved': saved }"
         type="button"
-        aria-label="Download this image"
+        :aria-label="sharing ? 'Save or share this image' : 'Download this image'"
         :disabled="!item.result || item.status !== 'done'"
-        @click="download"
+        @click="sharing ? share() : download()"
       >
         <Transition name="swap" mode="out-in">
-          <Icon :key="saved ? 'check' : 'download'" :name="saved ? 'check-small' : 'download'" />
+          <Icon :key="saved ? 'check' : sharing ? 'share' : 'download'" :name="saved ? 'check-small' : sharing ? 'share' : 'download'" />
         </Transition>
       </button>
     </div>
@@ -106,6 +106,7 @@ import { flipped, rotated } from '@/app/edits'
 import { replay, useTweened } from '@/app/motion'
 import { MOD, onCommand } from '@/app/commands'
 import { useToastStore } from '@/app/stores/toast'
+import { canShare, sharesFiles, shareFiles } from '@/app/share'
 
 defineProps<{ cropping: boolean }>()
 const emit = defineEmits<{ (e: 'crop'): void }>()
@@ -118,6 +119,12 @@ const effectLabel = computed(() => (item.value ? specOf(item.value.edits.effect?
 // One panel at a time.
 watch(adjusting, (on) => { if (on) effecting.value = false })
 watch(effecting, (on) => { if (on) adjusting.value = false })
+// On a phone the panel docks at the bottom, so bring the picture back up to watch it change.
+watch([adjusting, effecting], ([a, e]) => {
+  if ((a || e) && window.matchMedia('(max-width: 900px)').matches) {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+})
 const saved = ref(false)
 const saveButton = ref<HTMLButtonElement | null>(null)
 const rotateLeftButton = ref<HTMLButtonElement | null>(null)
@@ -179,6 +186,26 @@ async function copy() {
   copied.value = true
   if (copiedTimer) clearTimeout(copiedTimer)
   copiedTimer = setTimeout(() => { copied.value = false }, 1400)
+}
+
+/* On a phone this image goes to the share sheet, where Save Image puts it in Photos. */
+const shareList = computed(() => {
+  const it = item.value
+  return sharesFiles && it?.result && it.status === 'done' ? ws.readyFiles([it.id]) : []
+})
+const sharing = computed(() => canShare(shareList.value))
+
+async function share() {
+  const outcome = await shareFiles(shareList.value)
+  if (outcome === 'failed') {
+    useToastStore().error('Couldn’t open the share sheet', 'Downloading instead.')
+    await download()
+    return
+  }
+  if (outcome === 'cancelled') return
+  saved.value = true
+  if (savedTimer) clearTimeout(savedTimer)
+  savedTimer = setTimeout(() => { saved.value = false }, 1600)
 }
 
 let savedTimer: ReturnType<typeof setTimeout> | null = null
@@ -361,6 +388,29 @@ onBeforeUnmount(() => {
   .tools {
     width: 100%;
     margin-left: -6px;
+  }
+}
+
+/* Under a finger the keys spread across the row and grow to a thumb's size. */
+@media (max-width: 900px) and (pointer: coarse) {
+  .tools {
+    justify-content: space-between;
+    width: calc(100% + 12px);
+  }
+
+  .tool,
+  .adjust-wrap {
+    flex: 1 1 0;
+    max-width: 48px;
+  }
+
+  .tool {
+    width: auto;
+    height: 44px;
+  }
+
+  .adjust-wrap .tool {
+    width: 100%;
   }
 }
 </style>

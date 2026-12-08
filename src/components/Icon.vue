@@ -22,6 +22,7 @@ const PATHS = {
   effects: '<g fill="currentColor" stroke="none"><circle cx="4.5" cy="4.5" r=".9"/><circle cx="10" cy="4.5" r=".7"/><circle cx="15.5" cy="4.5" r=".5"/><circle cx="4.5" cy="10" r="1.7"/><circle cx="10" cy="10" r="1.3"/><circle cx="15.5" cy="10" r=".9"/><circle cx="4.5" cy="15.5" r="2.5"/><circle cx="10" cy="15.5" r="2"/><circle cx="15.5" cy="15.5" r="1.4"/></g>',
   adjust: '<path d="M3.5 6h7M15.5 6h1M3.5 14h2M9.5 14h7"/><circle cx="13" cy="6" r="2"/><circle cx="7.5" cy="14" r="2"/>',
   download: '<path d="M10 3v9.5"/><path d="m6 8.5 4 4 4-4"/><path d="M3.5 14.5v1a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-1"/>',
+  share: '<path d="M10 2.5v10"/><path d="m6.5 6 3.5-3.5L13.5 6"/><path d="M7 9H5.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1H13"/>',
   plus: '<path d="M10 4v12M4 10h12"/>',
   'arrow-left': '<path d="M16 10H4.5"/><path d="m9 5.5-4.5 4.5L9 14.5"/>',
   'arrow-right': '<path d="M4 10h11.5"/><path d="m11 5.5 4.5 4.5-4.5 4.5"/>',

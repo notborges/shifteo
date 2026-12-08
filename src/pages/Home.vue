@@ -10,7 +10,7 @@
       <TopBar class="shell__top" @shortcuts="showShortcuts = true" />
 
       <main class="stage">
-        <div class="bezel">
+        <div class="bezel" :style="aspect ? { '--aspect': aspect } : undefined">
           <div class="screen" :class="{ 'screen--empty': empty }">
             <CompareView v-if="!empty" :cropping="cropping" @crop-done="cropping = false" />
             <DropIntro v-else @choose="choose" />
@@ -35,6 +35,9 @@
         <SizeControl />
         <ShiftPanel class="controls__bottom" />
       </aside>
+
+      <!-- The top bar has no room for these on a phone. -->
+      <SiteLinks class="phone-links" />
     </div>
 
     <ShortcutsDialog :open="showShortcuts" @close="showShortcuts = false" />
@@ -64,6 +67,7 @@ import QualityKnob from '@/components/QualityKnob.vue'
 import SizeControl from '@/components/SizeControl.vue'
 import ShiftPanel from '@/components/ShiftPanel.vue'
 import ShortcutsDialog from '@/components/ShortcutsDialog.vue'
+import SiteLinks from '@/components/SiteLinks.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ALL_FORMATS, PRIMARY_FORMATS } from '@/app/output'
 import { sendCommand, shortcutFor, type Command } from '@/app/commands'
@@ -78,6 +82,13 @@ const dragging = ref(false)
 const cropping = ref(false)
 const showShortcuts = ref(false)
 const empty = computed(() => !ws.items.length)
+/** On a phone the screen takes the picture's shape, so a wide photo isn't a strip in a tall box. */
+const aspect = computed(() => {
+  const it = ws.selected
+  if (!it?.width || !it.height) return null
+  const turned = cropping.value && it.edits.rotation % 180 !== 0
+  return turned ? it.width / it.height : it.height / it.width
+})
 let dragDepth = 0
 
 function choose() {
@@ -281,6 +292,10 @@ onBeforeUnmount(() => {
   margin-top: auto;
 }
 
+.phone-links {
+  display: none;
+}
+
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 160ms var(--ease);
@@ -306,9 +321,14 @@ onBeforeUnmount(() => {
     margin-bottom: 32px;
   }
 
+  /* The picture fills the width, with room above for the labels and below for the zoom keys. */
   .bezel {
     flex: none;
-    height: clamp(340px, 52vh, 480px);
+    height: clamp(300px, 52vh, 480px);
+  }
+
+  .bezel[style] {
+    height: clamp(240px, calc((100vw - 32px - 14px - 24px) * var(--aspect) + 112px), min(60vh, 560px));
   }
 
   .shell--empty .bezel {
@@ -328,6 +348,20 @@ onBeforeUnmount(() => {
     padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
     background: var(--body);
     box-shadow: 0 -1px 0 var(--line);
+  }
+
+  .phone-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 22px;
+    margin-top: 40px;
+    padding-top: 18px;
+    font-size: 14px;
+    border-top: 1px solid var(--line);
+  }
+
+  .phone-links :deep(.link) {
+    padding: 8px 0;
   }
 
   .shell--empty .controls__bottom {

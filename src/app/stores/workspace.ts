@@ -324,6 +324,14 @@ export const useWorkspace = defineStore('workspace', {
       }
     },
 
+    /** Finished results as files, named as they'd be saved. Built without waiting, so a tap can share them. */
+    readyFiles(ids?: string[]): File[] {
+      const used = new Set<string>()
+      return this.items
+        .filter(i => i.result && !i.result.draft && this.isCurrent(i) && (!ids || ids.includes(i.id)))
+        .map(i => new File([i.result!.blob], uniqueName(outputFilename(i.name, i.result!.format), used), { type: i.result!.blob.type }))
+    },
+
     async downloadOne(id: string) {
       const item = this.items.find(i => i.id === id)
       if (!item?.result || item.result.draft) return

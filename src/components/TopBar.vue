@@ -15,12 +15,7 @@
       >by <MosiMark class="maker__mark" /></a>
     </div>
 
-    <nav class="topbar__links" aria-label="About Shifteo">
-      <RouterLink to="/guides" class="link">Guides</RouterLink>
-      <RouterLink to="/privacy" class="link">Privacy</RouterLink>
-      <RouterLink to="/licenses" class="link">Licenses</RouterLink>
-      <a :href="SOURCE_REPOSITORY_URL" class="link" target="_blank" rel="noopener">Source</a>
-    </nav>
+    <SiteLinks class="topbar__links" />
 
     <div class="topbar__tools">
       <button
@@ -51,8 +46,9 @@ import { RouterLink } from 'vue-router'
 import BrandMark from './BrandMark.vue'
 import Icon from './Icon.vue'
 import MosiMark from './MosiMark.vue'
+import SiteLinks from './SiteLinks.vue'
 import { theme, toggleTheme } from '@/app/theme'
-import { MOSI_URL, SOURCE_REPOSITORY_URL } from '@/constants/site'
+import { MOSI_URL } from '@/constants/site'
 
 withDefaults(defineProps<{ shortcuts?: boolean }>(), { shortcuts: true })
 const emit = defineEmits<{ (e: 'shortcuts'): void }>()
@@ -107,12 +103,12 @@ const emit = defineEmits<{ (e: 'shortcuts'): void }>()
 }
 
 /* The current page gets a lit dot. */
-.topbar__links .router-link-exact-active {
+.topbar__links :deep(.router-link-exact-active) {
   position: relative;
   color: var(--ink);
 }
 
-.topbar__links .router-link-exact-active::before {
+.topbar__links :deep(.router-link-exact-active)::before {
   content: '';
   position: absolute;
   top: 50%;
@@ -147,9 +143,21 @@ const emit = defineEmits<{ (e: 'shortcuts'): void }>()
   transform: rotate(60deg) scale(0.7);
 }
 
+/* No keyboard, no shortcuts to list. */
+@media (hover: none) and (pointer: coarse) {
+  .topbar__tools .tool:not(.theme) {
+    display: none;
+  }
+}
+
 @media (max-width: 900px) {
   .topbar__links {
     display: none;
+  }
+
+  .topbar__tools .tool {
+    width: 44px;
+    height: 44px;
   }
 
   .topbar__tools {

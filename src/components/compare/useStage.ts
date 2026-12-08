@@ -6,9 +6,10 @@ import { computed, reactive, ref, watch, type Ref } from 'vue'
  */
 
 /** Room kept clear for the labels above and the controls below the picture. */
-export const TOP = 60
-const BOTTOM = 56
-const SIDE = 24
+const ROOM = { top: 60, bottom: 56, side: 24 }
+/** A phone's screen keeps less, with smaller labels, so the picture gets the width. */
+const NARROW_ROOM = { top: 52, bottom: 46, side: 12 }
+const NARROW = 560
 /** Small pictures may be enlarged this much to fit, so a 32 px icon isn't a speck. */
 const MAX_FIT_ENLARGE = 8
 const MIN_ZOOM = 0.1
@@ -37,12 +38,13 @@ export function useStage(options: {
   const level = ref(1)
   const pan = reactive({ x: 0, y: 0 })
 
-  const roomH = computed(() => Math.max(40, view.h - TOP - BOTTOM))
+  const room = computed(() => (view.w && view.w < NARROW ? NARROW_ROOM : ROOM))
+  const roomH = computed(() => Math.max(40, view.h - room.value.top - room.value.bottom))
 
   const fitScale = computed(() => {
     const n = frame.value
     if (!n || !view.w) return 1
-    const s = Math.min(Math.max(40, view.w - SIDE * 2) / n.width, roomH.value / n.height)
+    const s = Math.min(Math.max(40, view.w - room.value.side * 2) / n.width, roomH.value / n.height)
     const small = n.width <= 256 && n.height <= 256
     return Math.min(s, small ? MAX_FIT_ENLARGE : 1)
   })
@@ -59,7 +61,7 @@ export function useStage(options: {
   })
 
   const left = computed(() => (view.w - size.value.w) / 2 + pan.x)
-  const top = computed(() => TOP + (roomH.value - size.value.h) / 2 + pan.y)
+  const top = computed(() => room.value.top + (roomH.value - size.value.h) / 2 + pan.y)
   const style = computed(() => ({
     width: `${size.value.w}px`,
     height: `${size.value.h}px`,
@@ -71,11 +73,11 @@ export function useStage(options: {
     const actual = actualFrame.value
     return !!actual && size.value.w / actual.w > 2
   })
-  const canPan = computed(() => size.value.w > view.w - SIDE * 2 + 1 || size.value.h > roomH.value + 1)
+  const canPan = computed(() => size.value.w > view.w - room.value.side * 2 + 1 || size.value.h > roomH.value + 1)
   const zoomPct = computed(() => Math.round(level.value * 100))
 
   function clampPan() {
-    const maxX = Math.max(0, (size.value.w - view.w) / 2 + SIDE)
+    const maxX = Math.max(0, (size.value.w - view.w) / 2 + room.value.side)
     const maxY = Math.max(0, (size.value.h - roomH.value) / 2 + 16)
     pan.x = Math.max(-maxX, Math.min(maxX, pan.x))
     pan.y = Math.max(-maxY, Math.min(maxY, pan.y))
@@ -110,7 +112,7 @@ export function useStage(options: {
     const w = base.w * next
     const h = base.h * next
     pan.x = cx - u * w - (view.w - w) / 2
-    pan.y = cy - v * h - TOP - (roomH.value - h) / 2
+    pan.y = cy - v * h - room.value.top - (roomH.value - h) / 2
     clampPan()
   }
 

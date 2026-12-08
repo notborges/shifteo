@@ -27,23 +27,34 @@
         </div>
       </div>
 
-      <button
-        v-tip="{ text: ready > 1 ? 'Download all as a zip' : 'Download', keys: [MOD, 'S'] }"
-        class="shift"
-        :class="{ 'is-down': pressed, 'is-saved': saved }"
-        type="button"
-        :disabled="!ready || ws.zipping"
-        @click="download"
-      >
-        <Transition name="swap" mode="out-in">
-          <Icon :key="saved ? 'check' : 'download'" :name="saved ? 'check' : 'download'" class="shift__icon" />
-        </Transition>
-        <span class="shift__what">
-          <b>{{ ws.zipping ? 'Packing…' : saved ? 'Saved' : ready > 1 ? 'Download all' : 'Download' }}</b>
-          <span class="num">{{ saved ? savedLabel : subLabel }}</span>
-        </span>
-        <kbd class="shift__kbd">{{ chord('S') }}</kbd>
-      </button>
+      <div class="actions">
+        <button
+          v-tip="sharing ? null : { text: ready > 1 ? 'Download all as a zip' : 'Download', keys: [MOD, 'S'] }"
+          class="shift"
+          :class="{ 'is-down': pressed, 'is-saved': saved }"
+          type="button"
+          :disabled="!ready || ws.zipping"
+          @click="sharing ? share() : download()"
+        >
+          <Transition name="swap" mode="out-in">
+            <Icon :key="saved ? 'check' : sharing ? 'share' : 'download'" :name="saved ? 'check' : sharing ? 'share' : 'download'" class="shift__icon" />
+          </Transition>
+          <span class="shift__what">
+            <b>{{ title }}</b>
+            <span class="num">{{ saved ? savedLabel : subLabel }}</span>
+          </span>
+          <kbd v-if="!sharing" class="shift__kbd">{{ chord('S') }}</kbd>
+        </button>
+        <!-- With the share sheet in front, a plain download stays one tap away. -->
+        <button
+          v-if="sharing"
+          class="shift-alt"
+          type="button"
+          :aria-label="ready > 1 ? 'Download all as a zip' : 'Download'"
+          :disabled="ws.zipping"
+          @click="download"
+        ><Icon name="download" /></button>
+      </div>
     </template>
 
     <p class="private">
@@ -60,6 +71,8 @@ import { useWorkspace } from '@/app/stores/workspace'
 import { bytesParts, formatBytes } from '@/app/output'
 import { useTweened } from '@/app/motion'
 import { MOD, chord, onCommand } from '@/app/commands'
+import { useToastStore } from '@/app/stores/toast'
+import { canShare, sharesFiles, shareFiles } from '@/app/share'
 
 const ws = useWorkspace()
 const pressed = ref(false)
@@ -68,6 +81,10 @@ const savedLabel = ref('')
 
 const beforeAll = computed(() => ws.items.reduce((sum, i) => sum + i.size, 0))
 const ready = computed(() => ws.items.filter(i => i.status === 'done').length)
+
+/* On a phone the key opens the share sheet, so the images can go to Photos. */
+const files = computed(() => (sharesFiles && ready.value ? ws.readyFiles() : []))
+const sharing = computed(() => canShare(files.value))
 
 /* The bar is every original together; each segment is one image after converting. */
 const segments = computed(() => {
@@ -101,9 +118,17 @@ const progressLabel = computed(() => {
   return n === 1 ? 'for 1 image' : `across ${n} images`
 })
 
+const title = computed(() => {
+  if (ws.zipping) return 'Packing…'
+  if (saved.value) return sharing.value ? 'Done' : 'Saved'
+  if (sharing.value) return 'Save or share'
+  return ready.value > 1 ? 'Download all' : 'Download'
+})
+
 const subLabel = computed(() => {
-  if (ready.value <= 1) return ready.value ? 'as a single file' : 'Nothing ready yet'
-  return `${ready.value} images as a zip`
+  if (!ready.value) return 'Nothing ready yet'
+  if (sharing.value) return ready.value === 1 ? 'To Photos, Files or an app' : `${ready.value} images, to Photos, Files or an app`
+  return ready.value === 1 ? 'as a single file' : `${ready.value} images as a zip`
 })
 
 let savedTimer: ReturnType<typeof setTimeout> | null = null
@@ -113,6 +138,22 @@ async function download() {
   const count = ready.value
   await ws.downloadAll()
   savedLabel.value = count > 1 ? `${count} images in your downloads` : 'In your downloads'
+  saved.value = true
+  if (savedTimer) clearTimeout(savedTimer)
+  savedTimer = setTimeout(() => { saved.value = false }, 1800)
+}
+
+async function share() {
+  // The files are already made: Safari only shares straight from the tap.
+  const list = files.value
+  const outcome = await shareFiles(list)
+  if (outcome === 'failed') {
+    useToastStore().error('Couldn’t open the share sheet', 'Downloading instead.')
+    await download()
+    return
+  }
+  if (outcome === 'cancelled') return
+  savedLabel.value = list.length > 1 ? `${list.length} images` : '1 image'
   saved.value = true
   if (savedTimer) clearTimeout(savedTimer)
   savedTimer = setTimeout(() => { saved.value = false }, 1800)
@@ -222,8 +263,15 @@ onBeforeUnmount(() => {
   color: var(--bad);
 }
 
+.actions {
+  display: flex;
+  gap: 10px;
+}
+
 .shift {
   position: relative;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -251,6 +299,28 @@ onBeforeUnmount(() => {
   opacity: 0.45;
 }
 
+.shift-alt {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 64px;
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--cap);
+  box-shadow: inset 0 1px 0 var(--hl), 0 0 0 0.5px var(--cap-seam), 0 3px 0 var(--cap-skirt), 0 4px 6px var(--cap-drop);
+  transition: transform 80ms var(--ease), box-shadow 80ms var(--ease);
+}
+
+.shift-alt:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: inset 0 1px 0 var(--hl), 0 0 0 0.5px var(--cap-seam);
+}
+
+.shift-alt svg {
+  width: 22px;
+  height: 22px;
+}
+
 .shift.is-saved .shift__icon {
   color: var(--led);
 }
@@ -271,8 +341,16 @@ onBeforeUnmount(() => {
   font-weight: 600;
 }
 
+.shift__what {
+  min-width: 0;
+}
+
 .shift__what span {
+  display: block;
+  overflow: hidden;
   font-size: 12.5px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   opacity: 0.75;
 }
 

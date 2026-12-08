@@ -43,6 +43,7 @@
             <Icon name="arrow-left" />
             <span>Back to Shifteo</span>
           </RouterLink>
+          <SiteLinks class="phone-links" />
           <p class="side__maker">
             Made by <a :href="MAKER_URL" target="_blank" rel="noopener">Pedro Borges</a> as part of
             <a :href="MOSI_URL" target="_blank" rel="noopener">mosi</a>.
@@ -58,6 +59,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import Icon from './Icon.vue'
+import SiteLinks from './SiteLinks.vue'
 import TopBar from './TopBar.vue'
 import { ISSUES_URL, MAKER_URL, MOSI_URL } from '@/constants/site'
 
@@ -357,6 +359,10 @@ onBeforeUnmount(() => {
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 0 0 var(--signal-press), 0 2px 6px -4px var(--shadow);
 }
 
+.phone-links {
+  display: none;
+}
+
 .side__maker {
   font-size: 12.5px;
   line-height: 1.5;
@@ -422,6 +428,18 @@ onBeforeUnmount(() => {
   .side__bottom {
     order: 3;
     margin-top: 0;
+  }
+
+  /* The top bar has no room for these on a phone. */
+  .phone-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 22px;
+    font-size: 14px;
+  }
+
+  .phone-links :deep(.link) {
+    padding: 8px 0;
   }
 }
 </style>
