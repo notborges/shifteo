@@ -19,7 +19,7 @@ bun run lint
 bun run build
 ```
 
-Run `bun run e2e` for changes to the upload or conversion flow. The command requires the Playwright browsers installed with `bunx playwright install`.
+Run `bun run e2e` for changes to the upload or conversion flow.
 
 ## Pull requests
 

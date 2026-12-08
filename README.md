@@ -1,37 +1,41 @@
 # Shifteo
 
-Shifteo is a browser-based image converter. Files are processed on your device with WebAssembly and Web Workers; the app does not upload them to a server.
+A free image converter and compressor that runs in your browser. Use it at [shifteo.mosi.sh](https://shifteo.mosi.sh).
+
+Images are converted on your device with WebAssembly codecs in Web Workers. They are never uploaded, and there are no accounts, analytics or ads.
 
 ## What it does
 
-- Convert and batch-process images.
-- Resize, crop, rotate, and flip images.
-- Apply filters and adjustments.
-- Strip metadata from supported output formats.
-- Download individual results or the complete batch.
-- Continue a session using browser storage.
+- Converts to WebP, AVIF, JPEG, PNG, JPEG XL, TIFF, BMP and ICO.
+- Opens all of those, plus HEIC/HEIF and SVG.
+- Resizes, crops, rotates, flips, adjusts and applies effects.
+- Compares each result with the original before you save.
+- Saves one image, or a whole batch as a ZIP.
+- Removes metadata from every file it saves.
+- Works offline once it has loaded.
 
-Supported input formats are PNG, JPEG, WebP, AVIF, JPEG XL, HEIC/HEIF, SVG, BMP, TIFF, and ICO. The selectable output formats are PNG, JPEG, WebP, AVIF, JPEG XL, TIFF, and ICO. HEIC/HEIF and SVG are input formats only.
+## Run it locally
 
-## Run locally
-
-Install [Bun](https://bun.sh/), then run:
+Install [Bun](https://bun.sh/), then:
 
 ```sh
 bun install
 bun run dev
 ```
 
-The development server prints its local URL. To create and preview a production build:
+## Build
 
 ```sh
 bun run build
-bun run preview
 ```
 
-The build renders each page to static HTML in the installed Google Chrome (`scripts/prerender.mjs`), so search engines, AI crawlers and link previews get the text and metadata without running the app.
+The build writes a static site to `dist/`. It renders each page to HTML in Google Chrome (`scripts/prerender.mjs`), so Chrome needs to be installed. To use a different domain for canonical URLs and the sitemap, set `VITE_SITE_URL` in `.env`.
 
-`VITE_SITE_URL` is optional. Set it in `.env` when building for a different domain; it is used for canonical URLs and the sitemap.
+To host your own copy, serve `dist/` from any static host that:
+
+- sends `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` on every response (see `public/_headers`), which the AVIF, JPEG XL and PNG encoders need to use threads;
+- serves `/privacy` from `privacy.html`, and the same for the other pages;
+- answers unknown paths with `404.html` and a 404 status.
 
 ## Checks
 
@@ -39,45 +43,24 @@ The build renders each page to static HTML in the installed Google Chrome (`scri
 bun run test
 bun run lint
 bun run build
-```
-
-The Playwright browser suite is run separately with `bun run e2e`. Install the browsers first if needed:
-
-```sh
-bunx playwright install
-```
-
-## Deploy
-
-Shifteo is a static site served by Cloudflare Workers static assets at [shifteo.mosi.sh](https://shifteo.mosi.sh). The configuration is in `wrangler.jsonc`. To build and deploy (requires `wrangler login`):
-
-```sh
-bun run deploy
+bun run e2e
 ```
 
 ## Project layout
 
 ```text
 src/
-  app/          app shell, routing, stores, and SEO metadata
-  components/   the upload, processing, and notification UI
-  pages/        route-level screens
+  app/          app shell, routing, stores and page metadata
+  components/   the workspace and page UI
+  pages/        the converter, guides, privacy and licenses pages
   utils/        browser storage and file helpers
   workers/      image processing and format codecs
 tests/e2e/      Playwright browser tests
 scripts/        sitemap, page prerender and share image
 ```
 
-The image conversion pipeline runs in a worker pool. Codec modules are loaded only when processing starts, and the build includes the WebAssembly assets needed by the app.
+## License
 
-## Privacy
+MIT. The [Licenses page](https://shifteo.mosi.sh/licenses) lists the open-source projects Shifteo is built on.
 
-Shifteo has no account system, analytics, or application server. Image data stays in the browser while it is being processed. The app may use IndexedDB to keep temporary files and restore an interrupted session; use the reset action or clear the site data in your browser to remove them.
-
-The app loads its display and interface fonts from Google Fonts. Image processing itself runs locally and does not use third-party runtime services.
-
-## Licenses
-
-Shifteo is licensed under the MIT License. The Licenses page lists the third-party libraries used by the app and links to their upstream repositories.
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for development and pull request guidelines.
+See [CONTRIBUTING.md](CONTRIBUTING.md) to contribute.
