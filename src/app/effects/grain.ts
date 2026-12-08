@@ -34,7 +34,7 @@ export function grain(image: Pixels, amount: number, coarse: boolean, scale: num
     for (let x = 0; x < w; x++) {
       const fx = x / scale
       const i = (y * w + x) * 4
-      // Two sizes of grain together, like silver crystals, never a grid of single pixels.
+      // Two sizes of grain together, so it never reads as a grid of single pixels.
       const n = coarse
         ? valueNoise(fx, fy, 2.6) * 1.1 + valueNoise(fx + 91, fy + 37, 1.3) * 0.6
         : hash(Math.floor(fx), Math.floor(fy)) * 0.55 + valueNoise(fx, fy, 1.6) * 0.75

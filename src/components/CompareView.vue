@@ -457,7 +457,7 @@ function onDoubleClick(event: MouseEvent) {
   opacity: 0;
 }
 
-/* Transparency checkerboard (functional: it shows alpha). */
+/* A checkerboard behind transparent pixels. */
 .checker {
   background-color: #1d1e1d;
   background-image: conic-gradient(#262726 25%, transparent 0 50%, #262726 0 75%, transparent 0);

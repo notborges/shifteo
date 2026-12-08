@@ -38,7 +38,7 @@ export function pixelate(image: Pixels, size: number, style: string): Uint8Clamp
           gg *= 0.55
           b *= 0.55
         } else if (fx < grout * 2 || fy - 0.5 < grout * 2) {
-          // A soft light edge on the tile, as if it were glazed.
+          // A light inner edge on each tile.
           r = r + (255 - r) * 0.12
           gg = gg + (255 - gg) * 0.12
           b = b + (255 - b) * 0.12
