@@ -6,7 +6,7 @@ import vueParser from 'vue-eslint-parser'
 
 export default typescript.config(
   {
-    ignores: ['dist/**', 'node_modules/**']
+    ignores: ['dist/**', 'node_modules/**', '.wrangler/**']
   },
   eslint.configs.recommended,
   ...vue.configs['flat/base'],
