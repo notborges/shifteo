@@ -23,10 +23,23 @@ const ENTRY_BY_NAME = new Map(SEO_ENTRIES.map((entry) => [entry.name, entry]))
 
 const SITE_URL = (import.meta.env.VITE_SITE_URL as string | undefined)?.replace(/\/+$/, '') || 'https://shifteo.mosi.sh'
 const DEFAULT_IMAGE = '/og-image.jpg'
-/** What each share image shows, for people who can't see it. */
-const IMAGE_ALT: Record<string, string> = {
-  '/og-image.jpg': 'Shifteo comparing a frame of a beach video, MOV 9.22 MB against MP4 3.79 MB, and a photo of Symi harbour, JPEG 3.13 MB against WebP 657 KB',
-  '/og-video.jpg': 'Shifteo comparing a frame of a beach video: the original MOV is 9.22 MB, the MP4 is 3.79 MB, 59% smaller'
+/** What each share image shows, for people who can't see it, in each language. */
+const IMAGE_ALT: Record<string, Record<Locale, string>> = {
+  '/og-image.jpg': {
+    en: 'Shifteo comparing a frame of a beach video, MOV 9.22 MB against MP4 3.79 MB, and a photo of Symi harbour, JPEG 3.13 MB against WebP 657 KB',
+    pt: 'O Shifteo comparando um quadro de um vídeo de praia, MOV de 9,22 MB contra MP4 de 3,79 MB, e uma foto do porto de Symi, JPEG de 3,13 MB contra WebP de 657 KB',
+    es: 'Shifteo comparando un fotograma de un vídeo de playa, MOV de 9,22 MB frente a MP4 de 3,79 MB, y una foto del puerto de Symi, JPEG de 3,13 MB frente a WebP de 657 KB'
+  },
+  '/og-video.jpg': {
+    en: 'Shifteo comparing a frame of a beach video: the original MOV is 9.22 MB, the MP4 is 3.79 MB, 59% smaller',
+    pt: 'O Shifteo comparando um quadro de um vídeo de praia: o MOV original tem 9,22 MB, o MP4 tem 3,79 MB, 59% menor',
+    es: 'Shifteo comparando un fotograma de un vídeo de playa: el MOV original pesa 9,22 MB y el MP4, 3,79 MB, un 59% menos'
+  }
+}
+
+/** Each share image is drawn in every language: /og-image.jpg, /og-image-pt.jpg, /og-image-es.jpg. */
+function imageIn(path: string, code: Locale): string {
+  return code === 'en' ? path : path.replace(/\.jpg$/, `-${code}.jpg`)
 }
 const SITE_GRAPH = ((ENTRY_BY_NAME.get('home')?.structuredData?.[0] as { '@graph'?: unknown[] } | undefined)?.['@graph']) ?? []
 const OG_LOCALE: Record<Locale, string> = { en: 'en_US', pt: 'pt_BR', es: 'es_ES' }
@@ -116,8 +129,8 @@ export function applyRouteSeo(route: RouteLocationNormalized) {
   const path = entry.unlisted ? undefined : localizePath(entry.path, code)
   const pageUrl = path && `${SITE_URL}${path}`
   const imagePath = entry.image ?? DEFAULT_IMAGE
-  const image = `${SITE_URL}${imagePath}`
-  const imageAlt = IMAGE_ALT[imagePath] ?? IMAGE_ALT[DEFAULT_IMAGE]!
+  const image = `${SITE_URL}${imageIn(imagePath, code)}`
+  const imageAlt = (IMAGE_ALT[imagePath] ?? IMAGE_ALT[DEFAULT_IMAGE]!)[code]
 
   document.title = title
 

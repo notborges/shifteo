@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Shifteo share image</title>
-<!-- ?v=video renders the video page’s image; without it, the one for the whole site. -->
+<!-- ?v=video renders the video page’s image; without it, the one for the whole site. ?lang=pt or es translates it. -->
 <style>
   /* The share image: the device itself, comparing the sample photo, at 1200 × 630. */
   @font-face {
@@ -44,7 +44,7 @@
 
   .shell {
     display: grid;
-    grid-template-columns: 1fr 590px;
+    grid-template-columns: minmax(0, 1fr) 590px;
     gap: 40px;
     height: 100%;
     padding: 30px 30px 30px 46px;
@@ -54,6 +54,7 @@
   }
 
   .copy {
+    min-width: 0;
     display: flex;
     flex-direction: column;
     padding: 6px 0 4px;
@@ -99,6 +100,7 @@
   .brand .by svg .dot { fill: var(--led); }
 
   h1 {
+    white-space: nowrap;
     margin-top: auto;
     font-size: 66px;
     font-weight: 700;
@@ -398,8 +400,8 @@
       </div>
 
       <div class="modes" aria-hidden="true">
-        <span class="mode"><svg viewBox="0 0 20 20"><rect x="2.5" y="4" width="15" height="12" rx="2"/><circle cx="7" cy="8.5" r="1.25"/><path d="m3 14.5 4.25-4 3 2.75 2.5-2.25 4.25 3.75"/></svg>Images</span>
-        <span class="mode"><svg viewBox="0 0 20 20"><rect x="2.5" y="4" width="15" height="12" rx="2"/><path d="M6 4v12M14 4v12M2.5 8h3.5M2.5 12h3.5M14 8h3.5M14 12h3.5"/></svg>Video</span>
+        <span class="mode"><svg viewBox="0 0 20 20"><rect x="2.5" y="4" width="15" height="12" rx="2"/><circle cx="7" cy="8.5" r="1.25"/><path d="m3 14.5 4.25-4 3 2.75 2.5-2.25 4.25 3.75"/></svg><span id="images">Images</span></span>
+        <span class="mode"><svg viewBox="0 0 20 20"><rect x="2.5" y="4" width="15" height="12" rx="2"/><path d="M6 4v12M14 4v12M2.5 8h3.5M2.5 12h3.5M14 8h3.5M14 12h3.5"/></svg><span id="video">Video</span></span>
       </div>
 
       <h1 id="headline">Smaller files.<br>Same picture.</h1>
@@ -408,7 +410,7 @@
       <div class="foot">
         <span class="led"></span>
         <span>shifteo.mosi.sh</span>
-        <span>Free · No uploads</span>
+        <span id="free">Free · No uploads</span>
       </div>
     </div>
 
@@ -427,7 +429,7 @@
     const el = document.createElement('div')
     el.className = `screen screen--${kind}`
     el.innerHTML = (kind === 'photo' ? `<img src="${PHOTO}" alt="">` : '<canvas></canvas>') + grip
-      + `<div class="tag tag--left"><b>Original</b><span>${left}</span></div>`
+      + `<div class="tag tag--left"><b>${words.original}</b><span>${left}</span></div>`
       + `<div class="tag tag--right"><b>${right[0]}</b><span>${right[1]} · <span class="good">${right[2]}</span></span></div>`
     bezel.append(el)
     return el
@@ -462,15 +464,42 @@
     canvas.getContext('2d').drawImage(frame, (canvas.width - w) / 2, (canvas.height - h) * y, w, h)
   }
 
+  /* The words on the image in each language, from the app's own strings where it has them. */
+  const COPY = {
+    en: { images: 'Images', video: 'Video', free: 'Free · No uploads', original: 'Original', smaller: n => `${n}% smaller`,
+      head: ['Smaller files.', 'Same picture.'], lede: 'Compress and convert images and videos, right in your browser.',
+      vhead: ['Smaller videos.', 'Same moment.'], vlede: 'Compress, convert and trim videos, right in your browser.' },
+    pt: { images: 'Imagens', video: 'Vídeo', free: 'Grátis · Sem envios', original: 'Original', smaller: n => `${n}% menor`,
+      head: ['Arquivos menores.', 'Mesma imagem.'], lede: 'Comprima e converta imagens e vídeos no próprio navegador.',
+      vhead: ['Vídeos menores.', 'O mesmo momento.'], vlede: 'Comprima, converta e corte vídeos no próprio navegador.' },
+    es: { images: 'Imágenes', video: 'Vídeo', free: 'Gratis · Sin subidas', original: 'Original', smaller: n => `${n}% más pequeño`,
+      head: ['Archivos más pequeños.', 'Misma imagen.'], lede: 'Comprime y convierte imágenes y vídeos en tu propio navegador.',
+      vhead: ['Vídeos más ligeros.', 'El mismo momento.'], vlede: 'Comprime, convierte y recorta vídeos en tu propio navegador.' }
+  }
+  const lang = new URLSearchParams(location.search).get('lang') ?? 'en'
+  const words = COPY[lang] ?? COPY.en
+  const mb = n => `${n.toLocaleString(lang === 'pt' ? 'pt-BR' : lang, { minimumFractionDigits: 2 })} MB`
+  document.documentElement.lang = lang
+
+  /** Shrink the headline until its longest line fits the column. */
+  function fitHeadline() {
+    const h1 = document.getElementById('headline')
+    let size = 66
+    while (h1.scrollWidth > h1.clientWidth && size > 44) h1.style.fontSize = `${--size}px`
+  }
+
   window.ogReady = (async () => {
-    if (video) {
-      document.getElementById('headline').innerHTML = 'Smaller videos.<br>Same moment.'
-      document.getElementById('lede').textContent = 'Compress, convert and trim videos, right in your browser.'
-    } else {
-      bezel.classList.add('both')
-    }
-    const main = screen('video', 'MOV · 9.22 MB', ['MP4', '3.79 MB', '59% smaller'])
-    if (!video) screen('photo', 'JPEG · 3.13 MB', ['WebP', '657 KB', '79% smaller'])
+    const [h1, h2] = video ? words.vhead : words.head
+    document.getElementById('headline').innerHTML = `${h1}<br>${h2}`
+    document.getElementById('lede').textContent = video ? words.vlede : words.lede
+    document.getElementById('images').textContent = words.images
+    document.getElementById('video').textContent = words.video
+    document.getElementById('free').textContent = words.free
+    if (!video) bezel.classList.add('both')
+    await document.fonts.ready
+    fitHeadline()
+    const main = screen('video', `MOV · ${mb(9.22)}`, ['MP4', mb(3.79), words.smaller(59)])
+    if (!video) screen('photo', `JPEG · ${mb(3.13)}`, ['WebP', '657 KB', words.smaller(79)])
     let strip = []
     if (video) {
       const bar = document.createElement('div')
