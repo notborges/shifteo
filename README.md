@@ -7,8 +7,8 @@ A free image and video converter and compressor that runs in your browser. Use i
 Images are converted on your device with WebAssembly codecs in Web Workers, and videos with the browser’s own encoders (WebCodecs, through [Mediabunny](https://mediabunny.dev)). Nothing is uploaded, and there are no accounts, analytics or ads.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/screenshot-dark.webp">
-  <img src=".github/readme/screenshot-light.webp" alt="Shifteo converting a 3.13 MB JPEG to a 2.27 MB WebP: the photo with a slider comparing original and result, and format, quality and size settings beside it.">
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/images-dark.webp">
+  <img src=".github/readme/images-light.webp" alt="Shifteo converting a 3.13 MB JPEG to a 2.27 MB WebP: the photo with a slider comparing original and result, and format, quality and size settings beside it.">
 </picture>
 
 <picture>
