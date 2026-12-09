@@ -220,14 +220,11 @@ function onPlayheadKey(event: KeyboardEvent) {
   gap: 12px;
 }
 
+/* The film keeps its handles' width clear on each side; the gap is the room beyond them. */
 .transport {
   display: flex;
   align-items: center;
-  gap: 0;
-}
-
-.clock {
-  margin-left: 0;
+  gap: 10px;
 }
 
 .play {
