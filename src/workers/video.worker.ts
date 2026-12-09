@@ -49,6 +49,29 @@ let previewId: number | null = null
 /** Frames for the screen are drawn no bigger than this on their long side. */
 const FRAME_LONG_SIDE = 2560
 const EXPORT_PREFIX = 'shifteo-export-'
+/** The file this worker's last export went to, in the browser's private storage. */
+let exportName: string | null = null
+
+/**
+ * Remove finished exports from the private storage: this worker's own when it's done with it, and
+ * any a closed tab left behind more than an hour ago. Nothing is kept there for long.
+ */
+async function clearExports(own = true) {
+  try {
+    const root = await navigator.storage.getDirectory()
+    const stale = Date.now() - 60 * 60 * 1000
+    for await (const key of (root as unknown as { keys(): AsyncIterable<string> }).keys()) {
+      if (!key.startsWith(EXPORT_PREFIX)) continue
+      const made = Number(key.slice(EXPORT_PREFIX.length).split('-')[0])
+      if ((own && key === exportName) || !(made > stale)) await root.removeEntry(key).catch(() => undefined)
+    }
+    if (own) exportName = null
+  } catch {
+    // No private storage here: exports were kept in memory.
+  }
+}
+
+void clearExports(false)
 
 function reply(message: VideoResponse, transfer: Transferable[] = []) {
   self.postMessage(message, { transfer })
@@ -137,6 +160,7 @@ async function support(): Promise<Support> {
 }
 
 function close() {
+  void clearExports()
   for (const conversion of running.values()) void conversion.cancel()
   running.clear()
   sink = null
@@ -209,6 +233,8 @@ async function convert(id: number, output: Output, plan: EncodePlan, options: { 
     video: videoOptions(plan),
     audio: options.audio,
     trim: options.trim,
+    // Nothing from the original's metadata (place, device, dates, titles) goes into the new file.
+    tags: {},
     showWarnings: false
   })
   if (!conversion.isValid) {
@@ -267,10 +293,9 @@ async function diskTarget(name: string): Promise<{ target: Target; finish: () =>
   try {
     const root = await navigator.storage.getDirectory()
     // One export at a time is kept; the last one goes when a new one starts.
-    for await (const key of (root as unknown as { keys(): AsyncIterable<string> }).keys()) {
-      if (key.startsWith(EXPORT_PREFIX)) await root.removeEntry(key).catch(() => undefined)
-    }
-    const handle = await root.getFileHandle(`${EXPORT_PREFIX}${Date.now()}-${name}`, { create: true })
+    await clearExports()
+    exportName = `${EXPORT_PREFIX}${Date.now()}-${name}`
+    const handle = await root.getFileHandle(exportName, { create: true })
     const access = await handle.createSyncAccessHandle()
     const writable = new WritableStream<StreamTargetChunk>({
       write(chunk) {
