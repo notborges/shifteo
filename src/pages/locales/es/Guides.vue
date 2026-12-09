@@ -1,0 +1,97 @@
+<template>
+  <DocPage
+    title="Guías"
+    lede="En qué formato guardar y cómo hacer conversiones habituales. Todo probado en Shifteo."
+    :sections="sections"
+  >
+    <p class="statement">Para un sitio web, guarda en WebP. Para enviar una foto a cualquier lugar, guarda en JPEG.</p>
+
+    <h2 id="formats">Qué formato usar</h2>
+    <table class="figures">
+      <thead>
+        <tr><th scope="col">Formato</th><th scope="col">Ideal para</th><th scope="col">Se abre en</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="good">WebP</td><td>Fotos y gráficos en sitios web</td><td>Todos los navegadores actuales y la mayoría de las apps</td></tr>
+        <tr><td class="good">AVIF</td><td>Las fotos más pequeñas. Tarda más en convertir</td><td>Navegadores actuales y menos apps</td></tr>
+        <tr><td class="good">JPEG</td><td>Fotos para enviar, compartir o imprimir</td><td>Cualquier lugar</td></tr>
+        <tr><td class="good">PNG</td><td>Capturas de pantalla, iconos e imágenes que deben conservar cada píxel</td><td>Cualquier lugar</td></tr>
+        <tr><td class="good">JPEG XL</td><td>Archivos pequeños que conservan cada píxel</td><td>Aún en pocas apps</td></tr>
+      </tbody>
+    </table>
+    <p>
+      Todos los formatos conservan la transparencia salvo JPEG. WebP, AVIF y JPEG XL también se pueden guardar sin pérdida y conservar cada píxel.
+    </p>
+
+    <h2 id="guides">Guías</h2>
+    <ul class="guides">
+      <li>
+        <RouterLink :to="href('/heic-to-jpg')">HEIC a JPG</RouterLink>
+        <span>Convierte fotos del iPhone a JPG para abrirlas en cualquier lugar.</span>
+      </li>
+      <li>
+        <RouterLink :to="href('/png-to-webp')">PNG a WebP</RouterLink>
+        <span>Un tercio del tamaño, con cada píxel y la transparencia intactos.</span>
+      </li>
+      <li>
+        <RouterLink :to="href('/privacy')">Privacidad</RouterLink>
+        <span>Por qué tus imágenes nunca salen de tu dispositivo.</span>
+      </li>
+    </ul>
+  </DocPage>
+</template>
+
+<script setup lang="ts">
+import { href } from '@/i18n'
+import { RouterLink } from 'vue-router'
+import DocPage from '@/components/DocPage.vue'
+
+const sections = [
+  { id: 'formats', title: 'Qué formato usar' },
+  { id: 'guides', title: 'Guías' }
+]
+</script>
+
+<style scoped>
+.guides {
+  display: grid;
+  margin-top: 14px;
+  list-style: none;
+}
+
+.guides li {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 16px;
+  padding: 13px 0;
+  font-size: 15px;
+  line-height: 1.45;
+  border-top: 1px solid rgb(255 255 255 / 0.09);
+}
+
+.guides li:last-child {
+  border-bottom: 1px solid rgb(255 255 255 / 0.09);
+}
+
+.guides a {
+  font-weight: 600;
+  color: var(--screen-ink);
+  text-decoration: none;
+}
+
+.guides a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.guides span {
+  color: rgb(236 236 231 / 0.72);
+}
+
+@media (max-width: 600px) {
+  .guides li {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
+</style>

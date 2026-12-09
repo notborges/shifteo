@@ -1,6 +1,6 @@
 <template>
   <div class="tray">
-    <TransitionGroup ref="list" name="item" tag="div" class="tray__list" role="listbox" aria-label="Images" aria-orientation="horizontal">
+    <TransitionGroup ref="list" name="item" tag="div" class="tray__list" role="listbox" :aria-label="t('tray.label')" aria-orientation="horizontal">
       <div
         v-for="item in ws.items"
         :id="`item-${item.id}`"
@@ -24,13 +24,13 @@
           <span class="thumb__sweep" aria-hidden="true" />
         </div>
         <div class="meta num">
-          <template v-if="item.status === 'error'"><span class="meta__bad">Couldn’t convert</span></template>
+          <template v-if="item.status === 'error'"><span class="meta__bad">{{ t('tray.failed') }}</span></template>
           <template v-else-if="item.result">
             <span>{{ formatBytes(item.result.size) }}</span>
             <b :class="{ 'is-worse': item.result.size > item.size }">{{ formatChange(item.size, item.result.size) }}</b>
           </template>
           <template v-else>
-            <span>{{ item.status === 'working' ? `${Math.round(item.progress * 100)}%` : 'Waiting' }}</span>
+            <span>{{ item.status === 'working' ? `${Math.round(item.progress * 100)}%` : t('tray.waiting') }}</span>
           </template>
         </div>
         <!-- A mouse shortcut only: from the keyboard, ⌫ removes the focused image. -->
@@ -39,19 +39,20 @@
           type="button"
           tabindex="-1"
           aria-hidden="true"
-          v-tip="{ text: 'Remove', keys: ['⌫'] }"
+          v-tip="{ text: t('effects.remove'), keys: ['⌫'] }"
           @click.stop="ws.remove(item.id)"
         ><Icon name="x" /></button>
       </div>
     </TransitionGroup>
 
-    <button v-tip="{ text: 'Add images', keys: ['O'], hint: 'Or drop or paste them anywhere' }" class="add" type="button" aria-label="Add images" @click="emit('add')">
+    <button v-tip="{ text: t('tray.add'), keys: ['O'], hint: t('tray.addHint') }" class="add" type="button" :aria-label="t('tray.add')" @click="emit('add')">
       <Icon name="plus" />
     </button>
   </div>
 </template>
 
 <script setup lang="ts">
+import { t } from '@/i18n'
 import { nextTick, ref, watch, type ComponentPublicInstance } from 'vue'
 import Icon from './Icon.vue'
 import { useWorkspace } from '@/app/stores/workspace'
@@ -64,15 +65,15 @@ const list = ref<ComponentPublicInstance | null>(null)
 
 function tipFor(item: WorkItem): string {
   const dims = item.width ? ` · ${item.width} × ${item.height}` : ''
-  if (item.status === 'error') return item.error ?? 'Couldn’t convert'
+  if (item.status === 'error') return item.error ?? t('tray.failed')
   if (item.result) return `${formatBytes(item.size)} → ${formatBytes(item.result.size)}${dims}`
   return `${formatBytes(item.size)}${dims}`
 }
 
 function statusText(item: WorkItem): string {
-  if (item.status === 'error') return 'couldn’t convert'
+  if (item.status === 'error') return t('tray.statusFailed')
   if (item.result) return `${formatBytes(item.result.size)}, ${formatChange(item.size, item.result.size)}`
-  return item.status === 'working' ? 'converting' : 'waiting'
+  return item.status === 'working' ? t('tray.statusConverting') : t('tray.statusWaiting')
 }
 
 /*

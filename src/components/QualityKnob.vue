@@ -1,8 +1,8 @@
 <template>
   <section aria-labelledby="quality-title">
     <header class="group__head">
-      <h2 id="quality-title" class="group__title">Quality</h2>
-      <div v-if="!formatLossless" class="modes" role="radiogroup" aria-label="How to set quality">
+      <h2 id="quality-title" class="group__title">{{ t('quality.title') }}</h2>
+      <div v-if="!formatLossless" class="modes" role="radiogroup" :aria-label="t('quality.modesLabel')">
         <button
           v-for="m in modes"
           :key="m.id"
@@ -18,21 +18,21 @@
 
     <div v-if="mode === 'size' && !formatLossless" class="target">
       <label class="target__field">
-        <span class="target__lead">Under</span>
+        <span class="target__lead">{{ t('quality.under') }}</span>
         <input
           class="num"
           type="number"
           inputmode="numeric"
           min="1"
           :value="ws.settings.targetKB"
-          aria-label="File size to stay under, in kilobytes"
+          :aria-label="t('quality.targetLabel')"
           @change="onTarget"
           @keydown="onTargetKey"
           @focus="($event.target as HTMLInputElement).select()"
         />
         <span class="target__unit">KB</span>
       </label>
-      <div class="target__keys" role="radiogroup" aria-label="Common file sizes">
+      <div class="target__keys" role="radiogroup" :aria-label="t('quality.commonSizes')">
         <button
           v-for="kb in TARGETS"
           :key="kb"
@@ -41,7 +41,7 @@
           class="key target__key num"
           :aria-checked="ws.settings.targetKB === kb"
           @click="ws.updateSettings({ targetKB: kb })"
-        >{{ kb >= 1000 ? `${kb / 1000} MB` : `${kb} KB` }}</button>
+        >{{ kb >= 1000 ? `${formatNumber(kb / 1000)} MB` : `${kb} KB` }}</button>
       </div>
       <p class="says">{{ targetNote }}</p>
     </div>
@@ -69,11 +69,11 @@
             :class="{ 'tick--major': t.major, 'tick--on': !disabled && t.i <= lit }"
           />
         </svg>
-        <span class="end end--lo" aria-hidden="true">Smaller</span>
-        <span class="end end--hi" aria-hidden="true">Sharper</span>
+        <span class="end end--lo" aria-hidden="true">{{ t('quality.smaller') }}</span>
+        <span class="end end--hi" aria-hidden="true">{{ t('quality.sharper') }}</span>
         <div
           ref="knob"
-          v-tip="disabled || turning ? null : { text: 'Quality', keys: ['[', ']'], hint: 'Drag the knob or click a mark. Shift for fine steps.' }"
+          v-tip="disabled || turning ? null : { text: t('quality.title'), keys: ['[', ']'], hint: t('quality.knobHint') }"
           class="knob"
           role="slider"
           :tabindex="disabled ? -1 : 0"
@@ -105,6 +105,7 @@
 </template>
 
 <script setup lang="ts">
+import { formatNumber, t } from '@/i18n'
 import { computed, ref } from 'vue'
 import { useWorkspace } from '@/app/stores/workspace'
 import { MAX_SIZE_Q } from '@/workers/sizeSearch'
@@ -137,9 +138,9 @@ const canLossless = computed(() => {
 })
 
 const modes = computed(() => [
-  { id: 'quality' as const, label: 'Level', hint: 'Choose how much detail to keep' },
-  { id: 'size' as const, label: 'File size', hint: 'Choose a size to stay under; the quality is found for each image' },
-  ...(canLossless.value ? [{ id: 'lossless' as const, label: 'Lossless', hint: 'Keep every pixel exactly' }] : [])
+  { id: 'quality' as const, label: t('quality.level'), hint: t('quality.levelHint') },
+  { id: 'size' as const, label: t('quality.fileSize'), hint: t('quality.fileSizeHint') },
+  ...(canLossless.value ? [{ id: 'lossless' as const, label: t('quality.lossless'), hint: t('quality.losslessHint') }] : [])
 ])
 
 const mode = computed(() => {
@@ -150,10 +151,9 @@ const mode = computed(() => {
 const disabled = computed(() => formatLossless.value || mode.value === 'lossless')
 
 const losslessNote = computed(() => {
-  if (mode.value === 'lossless') return 'Every pixel is kept exactly. Files are larger.'
+  if (mode.value === 'lossless') return t('quality.losslessNote')
   const f = ws.settings.format
-  const name = f === 'original' ? 'These formats keep' : `${FORMAT_LABEL[f]} keeps`
-  return `${name} every pixel, so there’s nothing to set.`
+  return f === 'original' ? t('quality.theseKeep') : t('quality.formatKeeps', { format: FORMAT_LABEL[f]! })
 })
 
 const TARGETS = [100, 250, 500, 1000]
@@ -162,11 +162,11 @@ const TARGETS = [100, 250, 500, 1000]
 const targetNote = computed(() => {
   const it = ws.selected
   const r = it?.result
-  if (!it || !r || r.quality === null) return 'Each image gets the best quality that fits.'
+  if (!it || !r || r.quality === null) return t('quality.targetDefault')
   const size = `${r.draft ? '≈ ' : ''}${formatBytes(r.size)}`
-  if (r.size > ws.settings.targetKB * 1000) return `Can’t fit: ${size} at the lowest quality.`
-  if (r.quality >= MAX_SIZE_Q) return `Fits easily: ${size} at the best quality.`
-  return `Quality ${r.quality} fits it in ${size}.`
+  if (r.size > ws.settings.targetKB * 1000) return t('quality.cantFit', { size })
+  if (r.quality >= MAX_SIZE_Q) return t('quality.fitsEasily', { size })
+  return t('quality.fits', { q: r.quality, size })
 })
 
 /* Arrow keys step by 10 KB, or 100 with Shift; Enter sets it. */

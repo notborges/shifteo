@@ -12,6 +12,7 @@ import { readJSON, writeJSON, writeSoon } from '@/app/persist'
 import { canDisplay, decodeToPng, rasterizeSvg, thumbnailFrom } from '@/app/sources'
 import { currentKey, forgetItem, isCurrent, noteChange, pump, releaseResult } from './encoding'
 import { useToastStore } from './toast'
+import { t } from '@/i18n'
 
 const SETTINGS_KEY = 'shifteo:settings'
 const EDITS_KEY = 'shifteo:edits'
@@ -112,7 +113,7 @@ export const useWorkspace = defineStore('workspace', {
 
       files.forEach((file, index) => {
         if (!isFormatSupported(file)) {
-          rejected.push(file.name || 'Pasted file')
+          rejected.push(file.name || t('errors.pastedFile'))
           return
         }
         const id = ids?.[index] ?? generateFileId()
@@ -141,8 +142,8 @@ export const useWorkspace = defineStore('workspace', {
 
       if (rejected.length) {
         toast.error(
-          rejected.length === 1 ? 'Can’t open this file' : `Can’t open ${rejected.length} files`,
-          rejected.length === 1 ? `${rejected[0]} isn’t an image Shifteo reads.` : rejected.slice(0, 3).join(', ')
+          t('errors.cantOpen', { n: rejected.length }),
+          rejected.length === 1 ? t('errors.notAnImage', { name: rejected[0]! }) : rejected.slice(0, 3).join(', ')
         )
       }
       if (!accepted.length) return
@@ -191,7 +192,7 @@ export const useWorkspace = defineStore('workspace', {
       } catch (error) {
         console.error('[Shifteo] Could not open', item.name, error)
         item.status = 'error'
-        item.error = 'This file couldn’t be opened. It may be damaged or use a variant Shifteo can’t read.'
+        item.error = t('errors.damaged')
         item.errorKey = 'open'
       }
     },

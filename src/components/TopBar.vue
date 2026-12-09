@@ -1,36 +1,37 @@
 <template>
   <header class="topbar">
     <div class="lockup">
-      <RouterLink to="/" class="brand" aria-label="Shifteo home">
+      <RouterLink :to="href('/')" class="brand" :aria-label="t('nav.home')">
         <BrandMark />
         <span class="wordmark">Shifteo</span>
       </RouterLink>
       <a
-        v-tip="{ text: 'mosi', hint: 'Ordinary software, made interesting, by Pedro Borges' }"
+        v-tip="{ text: 'mosi', hint: t('nav.mosi') }"
         :href="MOSI_URL"
         class="maker"
         target="_blank"
         rel="noopener"
-        aria-label="by mosi"
-      >by <MosiMark class="maker__mark" /></a>
+        :aria-label="t('nav.byMosi')"
+      >{{ t('nav.by') }} <MosiMark class="maker__mark" /></a>
     </div>
 
     <SiteLinks class="topbar__links" />
 
     <div class="topbar__tools">
+      <LanguagePicker class="topbar__lang" />
       <button
         v-if="shortcuts"
-        v-tip="{ text: 'Keyboard shortcuts', keys: ['?'] }"
+        v-tip="{ text: t('shortcuts.title'), keys: ['?'] }"
         class="tool"
         type="button"
-        aria-label="Keyboard shortcuts"
+        :aria-label="t('shortcuts.title')"
         @click="emit('shortcuts')"
       ><Icon name="keyboard" /></button>
       <button
-        v-tip="theme === 'dark' ? 'Light mode' : 'Dark mode'"
+        v-tip="theme === 'dark' ? t('nav.light') : t('nav.dark')"
         class="tool theme"
         type="button"
-        :aria-label="theme === 'dark' ? 'Switch to light' : 'Switch to dark'"
+        :aria-label="theme === 'dark' ? t('nav.toLight') : t('nav.toDark')"
         @click="toggleTheme"
       >
         <Transition name="swap" mode="out-in">
@@ -42,11 +43,13 @@
 </template>
 
 <script setup lang="ts">
+import { t, href } from '@/i18n'
 import { RouterLink } from 'vue-router'
 import BrandMark from './BrandMark.vue'
 import Icon from './Icon.vue'
 import MosiMark from './MosiMark.vue'
 import SiteLinks from './SiteLinks.vue'
+import LanguagePicker from './LanguagePicker.vue'
 import { theme, toggleTheme } from '@/app/theme'
 import { MOSI_URL } from '@/constants/site'
 

@@ -1,4 +1,5 @@
 import { onBeforeUnmount } from 'vue'
+import { t } from '@/i18n'
 
 /*
  * Commands, so keyboard shortcuts and buttons run the same code, and the one list of shortcuts
@@ -48,26 +49,26 @@ export interface Shortcut {
 }
 
 export const SHORTCUTS: Shortcut[] = [
-  { group: 'Images', label: 'Add images', keys: ['O'], command: 'add', match: ['o', 'O'] },
-  { group: 'Images', label: 'Paste an image', keys: [MOD, 'V'] },
-  { group: 'Images', label: 'Previous or next image', keys: ['←', '→'], command: 'step', match: ['ArrowLeft', 'ArrowRight'] },
-  { group: 'Images', label: 'Remove the selected image', keys: ['⌫'], command: 'remove', match: ['Backspace', 'Delete'] },
-  { group: 'Images', label: 'Download this image', keys: ['D'], command: 'download-one', match: ['d'] },
-  { group: 'Images', label: 'Copy this image', keys: [MOD, 'C'], command: 'copy', match: ['c', 'C'], mod: true },
-  { group: 'Images', label: 'Download all', keys: [MOD, 'S'], command: 'download-all', match: ['s', 'S'], mod: true },
-  { group: 'Output', label: 'Pick a format', keys: ['1', '–', '6'], command: 'format', match: ['1', '2', '3', '4', '5', '6'] },
-  { group: 'Output', label: 'Lower or raise quality', keys: ['[', ']'], command: 'quality', match: ['[', ']'] },
-  { group: 'Output', label: 'Fine quality steps', keys: ['⇧', 'drag'] },
-  { group: 'Edit', label: 'Rotate right', keys: ['R'], command: 'rotate-right', match: ['r'] },
-  { group: 'Edit', label: 'Rotate left', keys: ['⇧', 'R'], command: 'rotate-left', match: ['R'] },
-  { group: 'Edit', label: 'Mirror', keys: ['H'], command: 'flip-h', match: ['h'] },
-  { group: 'Edit', label: 'Flip upside down', keys: ['V'], command: 'flip-v', match: ['v'] },
-  { group: 'Edit', label: 'Crop', keys: ['C'], command: 'crop', match: ['c', 'C'] },
-  { group: 'Edit', label: 'Light and colour', keys: ['A'], command: 'adjust', match: ['a'] },
-  { group: 'Edit', label: 'Effects', keys: ['E'], command: 'effects', match: ['e'] },
-  { group: 'Compare', label: 'See the original', keys: ['Hold space'] },
-  { group: 'Compare', label: 'Fit or actual pixels', keys: ['Z'], command: 'zoom', match: ['z', 'Z'] },
-  { group: 'Compare', label: 'This list', keys: ['?'], command: 'shortcuts', match: ['?'] }
+  { group: 'Images', get label() { return t('shortcuts.addImages') }, keys: ['O'], command: 'add', match: ['o', 'O'] },
+  { group: 'Images', get label() { return t('shortcuts.pasteAnImage') }, keys: [MOD, 'V'] },
+  { group: 'Images', get label() { return t('shortcuts.previousOrNextImage') }, keys: ['←', '→'], command: 'step', match: ['ArrowLeft', 'ArrowRight'] },
+  { group: 'Images', get label() { return t('shortcuts.removeTheSelectedImage') }, keys: ['⌫'], command: 'remove', match: ['Backspace', 'Delete'] },
+  { group: 'Images', get label() { return t('shortcuts.downloadThisImage') }, keys: ['D'], command: 'download-one', match: ['d'] },
+  { group: 'Images', get label() { return t('shortcuts.copyThisImage') }, keys: [MOD, 'C'], command: 'copy', match: ['c', 'C'], mod: true },
+  { group: 'Images', get label() { return t('shortcuts.downloadAll') }, keys: [MOD, 'S'], command: 'download-all', match: ['s', 'S'], mod: true },
+  { group: 'Output', get label() { return t('shortcuts.pickAFormat') }, keys: ['1', '–', '6'], command: 'format', match: ['1', '2', '3', '4', '5', '6'] },
+  { group: 'Output', get label() { return t('shortcuts.lowerOrRaiseQuality') }, keys: ['[', ']'], command: 'quality', match: ['[', ']'] },
+  { group: 'Output', get label() { return t('shortcuts.fineQualitySteps') }, get keys() { return ['⇧', t('shortcuts.drag')] } },
+  { group: 'Edit', get label() { return t('shortcuts.rotateRight') }, keys: ['R'], command: 'rotate-right', match: ['r'] },
+  { group: 'Edit', get label() { return t('shortcuts.rotateLeft') }, keys: ['⇧', 'R'], command: 'rotate-left', match: ['R'] },
+  { group: 'Edit', get label() { return t('shortcuts.mirror') }, keys: ['H'], command: 'flip-h', match: ['h'] },
+  { group: 'Edit', get label() { return t('shortcuts.flipUpsideDown') }, keys: ['V'], command: 'flip-v', match: ['v'] },
+  { group: 'Edit', get label() { return t('shortcuts.crop') }, keys: ['C'], command: 'crop', match: ['c', 'C'] },
+  { group: 'Edit', get label() { return t('shortcuts.lightAndColour') }, keys: ['A'], command: 'adjust', match: ['a'] },
+  { group: 'Edit', get label() { return t('shortcuts.effects') }, keys: ['E'], command: 'effects', match: ['e'] },
+  { group: 'Compare', get label() { return t('shortcuts.seeTheOriginal') }, get keys() { return [t('shortcuts.holdSpace')] } },
+  { group: 'Compare', get label() { return t('shortcuts.fitOrActualPixels') }, keys: ['Z'], command: 'zoom', match: ['z', 'Z'] },
+  { group: 'Compare', get label() { return t('shortcuts.thisList') }, keys: ['?'], command: 'shortcuts', match: ['?'] }
 ]
 
 /** The shortcut a key press is for, if any. Alt is never part of one. */

@@ -5,8 +5,8 @@
       <span class="result__sizes num">
         {{ formatBytes(item.size) }}
         <span class="arrow" aria-hidden="true">→</span>
-        <span class="sr-only">to</span>
-        <strong v-if="item.result" :class="{ 'is-stale': stale && !item.result.draft }"><span v-if="item.result.draft" class="approx" v-tip="'A quick first version. The final file is being made.'">≈</span>{{ after.value }}<span class="unit">{{ after.unit }}</span></strong>
+        <span class="sr-only">{{ t('result.to') }}</span>
+        <strong v-if="item.result" :class="{ 'is-stale': stale && !item.result.draft }"><span v-if="item.result.draft" class="approx" v-tip="t('result.draft')">≈</span>{{ after.value }}<span class="unit">{{ after.unit }}</span></strong>
         <strong v-else class="pending">{{ item.status === 'working' ? `${Math.round(item.progress * 100)}%` : '…' }}</strong>
       </span>
       <Transition name="delta" mode="out-in">
@@ -14,25 +14,25 @@
       </Transition>
     </div>
 
-    <div class="tools" role="toolbar" aria-label="Edit this image">
-      <button v-tip="{ text: 'Rotate left', keys: ['⇧', 'R'] }" ref="rotateLeftButton" class="tool" type="button" aria-label="Rotate left" @click="rotate(-90)"><Icon name="rotate-left" /></button>
-      <button v-tip="{ text: 'Rotate right', keys: ['R'] }" ref="rotateRightButton" class="tool" type="button" aria-label="Rotate right" @click="rotate(90)"><Icon name="rotate-right" /></button>
-      <button v-tip="{ text: 'Mirror', keys: ['H'] }" class="tool" type="button" aria-label="Mirror horizontally" :aria-pressed="item.edits.flipH" ref="mirrorButton" @click="flip('h')"><Icon name="flip-h" /></button>
-      <button v-tip="{ text: 'Flip upside down', keys: ['V'] }" class="tool" type="button" aria-label="Flip vertically" :aria-pressed="item.edits.flipV" ref="flipButton" @click="flip('v')"><Icon name="flip-v" /></button>
+    <div class="tools" role="toolbar" :aria-label="t('result.toolbar')">
+      <button v-tip="{ text: t('result.rotateLeft'), keys: ['⇧', 'R'] }" ref="rotateLeftButton" class="tool" type="button" :aria-label="t('result.rotateLeft')" @click="rotate(-90)"><Icon name="rotate-left" /></button>
+      <button v-tip="{ text: t('result.rotateRight'), keys: ['R'] }" ref="rotateRightButton" class="tool" type="button" :aria-label="t('result.rotateRight')" @click="rotate(90)"><Icon name="rotate-right" /></button>
+      <button v-tip="{ text: t('result.mirror'), keys: ['H'] }" class="tool" type="button" :aria-label="t('result.mirrorLabel')" :aria-pressed="item.edits.flipH" ref="mirrorButton" @click="flip('h')"><Icon name="flip-h" /></button>
+      <button v-tip="{ text: t('result.flip'), keys: ['V'] }" class="tool" type="button" :aria-label="t('result.flipLabel')" :aria-pressed="item.edits.flipV" ref="flipButton" @click="flip('v')"><Icon name="flip-v" /></button>
       <button
-        v-tip="{ text: item.edits.crop ? 'Change crop' : 'Crop', keys: ['C'], hint: item.edits.crop ? `Cropped to ${cropSize}` : undefined }"
+        v-tip="{ text: item.edits.crop ? t('result.changeCrop') : t('result.crop'), keys: ['C'], hint: item.edits.crop ? t('result.croppedTo', { size: cropSize }) : undefined }"
         class="tool"
         type="button"
-        aria-label="Crop"
+        :aria-label="t('result.crop')"
         :aria-pressed="cropping || !!item.edits.crop"
         @click="emit('crop')"
       ><Icon name="crop" /></button>
       <div class="adjust-wrap">
         <button
-          v-tip="adjusting ? null : { text: 'Light and colour', keys: ['A'], hint: toneEdited ? 'Adjusted' : undefined }"
+          v-tip="adjusting ? null : { text: t('result.adjust'), keys: ['A'], hint: toneEdited ? t('result.adjusted') : undefined }"
           class="tool"
           type="button"
-          aria-label="Adjust light and colour"
+          :aria-label="t('result.adjustLabel')"
           :aria-pressed="adjusting || toneEdited"
           :aria-expanded="adjusting"
           @click="adjusting = !adjusting"
@@ -46,10 +46,10 @@
       </div>
       <div class="adjust-wrap">
         <button
-          v-tip="effecting ? null : { text: 'Effects', keys: ['E'], hint: effectLabel || 'Pixelate, dither, ASCII and more' }"
+          v-tip="effecting ? null : { text: t('result.effects'), keys: ['E'], hint: effectLabel || t('result.effectsHint') }"
           class="tool"
           type="button"
-          aria-label="Effects"
+          :aria-label="t('result.effects')"
           :aria-pressed="effecting || !!effectLabel"
           :aria-expanded="effecting"
           @click="effecting = !effecting"
@@ -63,11 +63,11 @@
       </div>
       <span class="tools__sep" aria-hidden="true" />
       <button
-        v-tip="{ text: copied ? 'Copied' : 'Copy as PNG', keys: [MOD, 'C'], hint: copied ? undefined : 'Paste it into any app' }"
+        v-tip="{ text: copied ? t('result.copied') : t('result.copy'), keys: [MOD, 'C'], hint: copied ? undefined : t('result.copyHint') }"
         class="tool"
         :class="{ 'is-saved': copied }"
         type="button"
-        aria-label="Copy this image"
+        :aria-label="t('result.copyLabel')"
         :disabled="!item.result"
         @click="copy"
       >
@@ -77,11 +77,11 @@
       </button>
       <button
         ref="saveButton"
-        v-tip="sharing ? null : { text: saved ? 'Saved' : `Download ${outputName}`, keys: ['D'] }"
+        v-tip="sharing ? null : { text: saved ? t('save.saved') : t('result.downloadName', { name: outputName }), keys: ['D'] }"
         class="tool tool--save"
         :class="{ 'is-saved': saved }"
         type="button"
-        :aria-label="sharing ? 'Save or share this image' : 'Download this image'"
+        :aria-label="sharing ? t('result.shareLabel') : t('result.downloadLabel')"
         :disabled="!item.result || item.status !== 'done'"
         @click="sharing ? share() : download()"
       >
@@ -94,6 +94,7 @@
 </template>
 
 <script setup lang="ts">
+import { t, type MessageKey } from '@/i18n'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import Icon from './Icon.vue'
 import AdjustPanel from './AdjustPanel.vue'
@@ -115,7 +116,10 @@ const ws = useWorkspace()
 const item = computed(() => ws.selected)
 const adjusting = ref(false)
 const effecting = ref(false)
-const effectLabel = computed(() => (item.value ? specOf(item.value.edits.effect?.kind ?? 'none')?.label ?? '' : ''))
+const effectLabel = computed(() => {
+  const kind = item.value?.edits.effect?.kind
+  return kind && specOf(kind) ? t(`effects.name.${kind}` as MessageKey) : ''
+})
 // One panel at a time.
 watch(adjusting, (on) => { if (on) effecting.value = false })
 watch(effecting, (on) => { if (on) adjusting.value = false })
@@ -143,8 +147,8 @@ const deltaLabel = computed(() => {
   const it = item.value
   if (!it?.result || !it.size) return ''
   const pct = Math.round((1 - it.result.size / it.size) * 100)
-  if (pct === 0) return 'About the same'
-  return pct > 0 ? `${pct}% smaller` : `${-pct}% larger`
+  if (pct === 0) return t('change.same')
+  return pct > 0 ? t('change.smaller', { n: pct }) : t('change.larger', { n: -pct })
 })
 
 const outputName = computed(() => {
@@ -180,7 +184,7 @@ async function copy() {
   if (!it?.result) return
   const ok = await ws.copyResult(it.id)
   if (!ok) {
-    useToastStore().error('Couldn’t copy', 'Your browser didn’t allow copying the image.')
+    useToastStore().error(t('result.copyFailed'), t('result.copyFailedHint'))
     return
   }
   copied.value = true
@@ -198,7 +202,7 @@ const sharing = computed(() => canShare(shareList.value))
 async function share() {
   const outcome = await shareFiles(shareList.value)
   if (outcome === 'failed') {
-    useToastStore().error('Couldn’t open the share sheet', 'Downloading instead.')
+    useToastStore().error(t('save.shareFailed'), t('save.shareFailedHint'))
     await download()
     return
   }

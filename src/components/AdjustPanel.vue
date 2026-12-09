@@ -1,14 +1,14 @@
 <template>
   <PopoverPanel
-    title="Adjust"
-    label="Adjust light and colour"
+    :title="t('adjust.title')"
+    :label="t('result.adjustLabel')"
     :width="300"
-    :all-label="ws.items.length > 1 ? `Use these edits on all ${ws.items.length} images` : undefined"
+    :all-label="ws.items.length > 1 ? t('adjust.all', { n: ws.items.length }) : undefined"
     @close="emit('close')"
     @all="copyToAll"
   >
     <template #action>
-      <button v-if="edited" type="button" @click="reset">Reset</button>
+      <button v-if="edited" type="button" @click="reset">{{ t('adjust.reset') }}</button>
     </template>
 
     <div v-for="a in SLIDERS" :key="a.key" class="slider-row">
@@ -27,8 +27,8 @@
     </div>
 
     <div class="looks">
-      <span class="looks__label">Look</span>
-      <div class="looks__list" role="radiogroup" aria-label="Look">
+      <span class="looks__label">{{ t('adjust.look') }}</span>
+      <div class="looks__list" role="radiogroup" :aria-label="t('adjust.look')">
         <button
           v-for="f in looks"
           :key="f"
@@ -37,13 +37,14 @@
           class="look"
           :aria-checked="item.edits.filter === f"
           @click="ws.updateEdits(item.id, { filter: f })"
-        >{{ f === 'none' ? 'None' : f.charAt(0).toUpperCase() + f.slice(1) }}</button>
+        >{{ t(`adjust.looks.${f}`) }}</button>
       </div>
     </div>
   </PopoverPanel>
 </template>
 
 <script setup lang="ts">
+import { t } from '@/i18n'
 import { computed } from 'vue'
 import PopoverPanel from './PopoverPanel.vue'
 import { useWorkspace } from '@/app/stores/workspace'
@@ -57,10 +58,10 @@ const emit = defineEmits<{ (e: 'close'): void }>()
 
 type SliderKey = 'brightness' | 'contrast' | 'saturation' | 'sharpness'
 const SLIDERS: { key: SliderKey; label: string; min: number }[] = [
-  { key: 'brightness', label: 'Brightness', min: -100 },
-  { key: 'contrast', label: 'Contrast', min: -100 },
-  { key: 'saturation', label: 'Saturation', min: -100 },
-  { key: 'sharpness', label: 'Sharpen', min: 0 }
+  { key: 'brightness', get label() { return t('adjust.brightness') }, min: -100 },
+  { key: 'contrast', get label() { return t('adjust.contrast') }, min: -100 },
+  { key: 'saturation', get label() { return t('adjust.saturation') }, min: -100 },
+  { key: 'sharpness', get label() { return t('adjust.sharpen') }, min: 0 }
 ]
 const looks: FilterPreset[] = ['none', ...FILTER_PRESETS]
 
@@ -78,7 +79,7 @@ function reset() {
 
 function copyToAll() {
   ws.copyEditsToAll(props.item.id)
-  useToastStore().success('Edits copied', `All ${ws.items.length} images now use the same edits.`)
+  useToastStore().success(t('adjust.copied'), t('adjust.copiedHint', { n: ws.items.length }))
 }
 </script>
 

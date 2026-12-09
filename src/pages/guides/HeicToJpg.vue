@@ -59,19 +59,20 @@
     <p>
       To get JPGs from the start, open <b>Settings › Camera › Formats</b> and choose <b>Most Compatible</b>. Photos
       take more space on the phone that way. To keep HEIC on the phone but get JPGs on a computer, set
-      <b>Settings › Photos › Transfer to Mac or PC</b> to <b>Automatic</b>.
+      <b>Settings › Apps › Photos › Transfer to Mac or PC</b> to <b>Automatic</b>.
     </p>
 
     <h2 id="private">Your photos stay on your device</h2>
     <p>
       Shifteo converts the photos inside your browser. They are never uploaded, so nobody else can see or keep them.
-      <RouterLink to="/privacy">How Shifteo handles your images</RouterLink>, or
-      <RouterLink to="/png-to-webp">convert PNG to WebP</RouterLink>.
+      <RouterLink :to="href('/privacy')">How Shifteo handles your images</RouterLink>, or
+      <RouterLink :to="href('/png-to-webp')">convert PNG to WebP</RouterLink>.
     </p>
   </DocPage>
 </template>
 
 <script setup lang="ts">
+import { href } from '@/i18n'
 import { RouterLink } from 'vue-router'
 import DocPage from '@/components/DocPage.vue'
 import OpenConverter from '@/components/OpenConverter.vue'

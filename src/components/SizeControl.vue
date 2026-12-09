@@ -1,7 +1,7 @@
 <template>
   <section aria-labelledby="size-title">
     <header class="group__head">
-      <h2 id="size-title" class="group__title">Size</h2>
+      <h2 id="size-title" class="group__title">{{ t('size.title') }}</h2>
       <span class="group__aside num">{{ dimsLabel }}</span>
     </header>
 
@@ -20,10 +20,10 @@
 
     <div class="detail">
       <Transition name="detail" mode="out-in">
-        <p v-if="s.resizeMode === 'none'" key="none" class="detail__note">Every pixel is kept. Only the file gets smaller.</p>
+        <p v-if="s.resizeMode === 'none'" key="none" class="detail__note">{{ t('size.noneNote') }}</p>
 
         <div v-else-if="s.resizeMode === 'scale'" key="scale" class="row">
-          <div class="presets" role="radiogroup" aria-label="Scale">
+          <div class="presets" role="radiogroup" :aria-label="t('size.scale')">
             <button
               v-for="p in SCALE_PRESETS"
               :key="p"
@@ -42,7 +42,7 @@
               min="1"
               max="100"
               :value="s.scale"
-              aria-label="Scale in percent"
+              :aria-label="t('size.scaleLabel')"
               @change="onScale"
               @keydown.enter="($event.target as HTMLInputElement).blur()"
             />
@@ -53,39 +53,39 @@
         <div v-else key="size" class="box">
           <div class="row">
             <label class="field-wrap field-wrap--side">
-              <span class="field-wrap__lead">W</span>
+              <span class="field-wrap__lead">{{ t('size.w') }}</span>
               <input
                 class="field num"
                 type="number"
                 inputmode="numeric"
                 min="1"
                 max="20000"
-                placeholder="Auto"
+                :placeholder="t('size.auto')"
                 :value="s.width ?? ''"
-                aria-label="Width in pixels"
+                :aria-label="t('size.widthLabel')"
                 @change="onSide('width', $event)"
                 @keydown.enter="($event.target as HTMLInputElement).blur()"
               />
               <span class="field-wrap__unit">px</span>
             </label>
             <button
-              v-tip="'Swap width and height'"
+              v-tip="t('size.swap')"
               class="tool swap"
               type="button"
-              aria-label="Swap width and height"
+              :aria-label="t('size.swap')"
               @click="swap"
             ><Icon name="swap" /></button>
             <label class="field-wrap field-wrap--side">
-              <span class="field-wrap__lead">H</span>
+              <span class="field-wrap__lead">{{ t('size.h') }}</span>
               <input
                 class="field num"
                 type="number"
                 inputmode="numeric"
                 min="1"
                 max="20000"
-                placeholder="Auto"
+                :placeholder="t('size.auto')"
                 :value="s.height ?? ''"
-                aria-label="Height in pixels"
+                :aria-label="t('size.heightLabel')"
                 @change="onSide('height', $event)"
                 @keydown.enter="($event.target as HTMLInputElement).blur()"
               />
@@ -97,14 +97,14 @@
             <div
               class="switch switch--fit"
               role="radiogroup"
-              aria-label="How the picture meets the size"
+              :aria-label="t('size.fitLabel')"
               :style="{ '--i': fitIndex }"
             >
               <span v-if="box" class="switch__thumb" aria-hidden="true" />
               <button
                 v-for="f in FITS"
                 :key="f.id"
-                v-tip="box ? { text: f.label, hint: f.hint } : { text: f.label, hint: 'Set both width and height to choose.' }"
+                v-tip="box ? { text: f.label, hint: f.hint } : { text: f.label, hint: t('size.fitNeedsBoth') }"
                 type="button"
                 role="radio"
                 class="fit"
@@ -132,10 +132,10 @@
             </div>
             <div
               v-if="box && s.fit === 'cover'"
-              v-tip="{ text: 'What to keep', hint: 'The part of the picture that stays when filling' }"
+              v-tip="{ text: t('size.keep'), hint: t('size.keepHint') }"
               class="anchor"
               role="radiogroup"
-              aria-label="Part of the picture to keep"
+              :aria-label="t('size.keepLabel')"
             >
               <button
                 v-for="a in ANCHORS"
@@ -144,13 +144,13 @@
                 role="radio"
                 class="anchor__cell"
                 :aria-checked="s.anchor === a"
-                :aria-label="ANCHOR_LABEL[a]"
+                :aria-label="t(`size.anchor.${a}`)"
                 @click="ws.updateSettings({ anchor: a })"
               ><span class="anchor__dot" /></button>
             </div>
           </div>
 
-          <div class="quick" role="radiogroup" aria-label="Common sizes">
+          <div class="quick" role="radiogroup" :aria-label="t('size.common')">
             <button
               v-for="p in SIZE_PRESETS"
               :key="p.label"
@@ -170,6 +170,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '@/i18n'
 import { computed } from 'vue'
 import Icon from './Icon.vue'
 import { useWorkspace } from '@/app/stores/workspace'
@@ -177,22 +178,17 @@ import { SCALE_PRESETS, SIZE_PRESETS, hasBox, outputDimensions, shapedDimensions
 import type { Anchor, FitMode, ResizeMode } from '@/app/types'
 
 const ANCHORS: Anchor[] = ['tl', 't', 'tr', 'l', 'c', 'r', 'bl', 'b', 'br']
-const ANCHOR_LABEL: Record<Anchor, string> = {
-  tl: 'Top left', t: 'Top', tr: 'Top right',
-  l: 'Left', c: 'Centre', r: 'Right',
-  bl: 'Bottom left', b: 'Bottom', br: 'Bottom right'
-}
 
 const MODES: { id: ResizeMode; label: string; hint: string }[] = [
-  { id: 'none', label: 'Original', hint: 'Keep the pixel size' },
-  { id: 'scale', label: 'Scale', hint: 'A percentage of each image' },
-  { id: 'size', label: 'Size', hint: 'A width, a height, or both' }
+  { id: 'none', get label() { return t('size.original') }, get hint() { return t('size.originalHint') } },
+  { id: 'scale', get label() { return t('size.scale') }, get hint() { return t('size.scaleHint') } },
+  { id: 'size', get label() { return t('size.title') }, get hint() { return t('size.sizeHint') } }
 ]
 
 const FITS: { id: FitMode; label: string; hint: string }[] = [
-  { id: 'inside', label: 'Fit', hint: 'Fits inside the size and keeps its shape. Never made larger.' },
-  { id: 'cover', label: 'Fill', hint: 'Fills the size exactly; the edges that don’t fit are cropped.' },
-  { id: 'stretch', label: 'Stretch', hint: 'Squeezed or stretched to the exact size.' }
+  { id: 'inside', get label() { return t('size.fit') }, get hint() { return t('size.fitHint') } },
+  { id: 'cover', get label() { return t('size.fill') }, get hint() { return t('size.fillHint') } },
+  { id: 'stretch', get label() { return t('size.stretch') }, get hint() { return t('size.stretchHint') } }
 ]
 
 const ws = useWorkspace()
@@ -211,12 +207,12 @@ const dimsLabel = computed(() => {
 const sizeNote = computed(() => {
   const it = ws.selected
   if (!it || s.value.resizeMode !== 'size') return ''
-  if (!s.value.width && !s.value.height) return 'Set a width, a height, or both.'
+  if (!s.value.width && !s.value.height) return t('size.setOne')
   if (box.value && s.value.fit !== 'inside') return ''
   const shaped = shapedDimensions(it, s.value)
   const out = outputDimensions(it, s.value)
   if (shaped && out && shaped.width === out.width && shaped.height === out.height) {
-    return 'This image is already smaller, so it keeps its size.'
+    return t('size.alreadySmaller')
   }
   return ''
 })

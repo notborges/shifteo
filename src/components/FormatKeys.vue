@@ -1,7 +1,7 @@
 <template>
   <section aria-labelledby="format-title">
     <header class="group__head">
-      <h2 id="format-title" class="group__title">Format</h2>
+      <h2 id="format-title" class="group__title">{{ t('format.title') }}</h2>
       <span class="group__aside">{{ scope }}</span>
     </header>
 
@@ -29,8 +29,8 @@
         <span :key="current.id">{{ current.hint }}</span>
       </Transition>
     </p>
-    <div v-else class="bg" role="radiogroup" aria-label="What transparent areas become">
-      <span class="bg__label">Transparent areas become</span>
+    <div v-else class="bg" role="radiogroup" :aria-label="t('format.transparentLabel')">
+      <span class="bg__label">{{ t('format.transparent') }}</span>
       <button
         v-for="c in SWATCHES"
         :key="c.hex"
@@ -43,13 +43,13 @@
         :aria-label="c.name"
         @click="ws.updateSettings({ background: c.hex })"
       />
-      <label v-tip="'Any colour'" class="swatch swatch--pick" :style="{ '--c': ws.settings.background }" :class="{ 'is-on': !SWATCHES.some(c => c.hex === ws.settings.background) }">
-        <input type="color" :value="ws.settings.background" aria-label="Any colour" @change="ws.updateSettings({ background: ($event.target as HTMLInputElement).value })" />
+      <label v-tip="t('format.anyColour')" class="swatch swatch--pick" :style="{ '--c': ws.settings.background }" :class="{ 'is-on': !SWATCHES.some(c => c.hex === ws.settings.background) }">
+        <input type="color" :value="ws.settings.background" :aria-label="t('format.anyColour')" @change="ws.updateSettings({ background: ($event.target as HTMLInputElement).value })" />
       </label>
     </div>
 
     <p class="others">
-      Also
+      {{ t('format.also') }}
       <button
         v-for="f in OTHER_FORMATS"
         :key="f.id"
@@ -64,6 +64,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '@/i18n'
 import { computed } from 'vue'
 import { useWorkspace } from '@/app/stores/workspace'
 import { ALL_FORMATS, OTHER_FORMATS, PRIMARY_FORMATS, formatBytes, targetFormat } from '@/app/output'
@@ -77,13 +78,13 @@ const current = computed(() => ALL_FORMATS.find(f => f.id === ws.settings.format
 function estimate(id: OutputChoice): string | undefined {
   if (id !== ws.settings.format) return undefined
   const { after, before, done } = ws.totals
-  if (!done) return 'In use'
-  return `In use · ${formatBytes(before)} → ${formatBytes(after)}`
+  if (!done) return t('format.inUse')
+  return `${t('format.inUse')} · ${formatBytes(before)} → ${formatBytes(after)}`
 }
 
 const SWATCHES = [
-  { hex: '#ffffff', name: 'White' },
-  { hex: '#000000', name: 'Black' }
+  { hex: '#ffffff', get name() { return t('format.white') } },
+  { hex: '#000000', get name() { return t('format.black') } }
 ]
 
 /** JPEG has no transparency; offer a colour when an image going to JPEG has see-through parts. */
@@ -93,8 +94,8 @@ const showBackground = computed(() =>
 
 const scope = computed(() => {
   const n = ws.items.length
-  if (n === 0) return 'For every image you add'
-  return n === 1 ? 'For this image' : `For all ${n} images`
+  if (n === 0) return t('scope.none')
+  return t('scope.some', { n })
 })
 </script>
 

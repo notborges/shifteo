@@ -1,36 +1,33 @@
 <template>
   <section class="intro" aria-labelledby="intro-title">
     <div class="intro__copy">
-      <h1 id="intro-title" class="intro__title">Smaller files. Same&nbsp;picture.</h1>
-      <p class="intro__lede">
-        Convert photos and screenshots to WebP, AVIF, JPEG or PNG, resize them, and compare with the original before
-        you save.
-      </p>
+      <h1 id="intro-title" class="intro__title">{{ t('intro.title') }}</h1>
+      <p class="intro__lede">{{ t('intro.lede') }}</p>
 
       <div class="intro__actions">
         <button class="primary" type="button" @click="emit('choose')">
           <Icon name="plus" />
-          Choose images
+          {{ t('intro.choose') }}
         </button>
-        <span class="intro__or">or drop them anywhere, or paste with <kbd>{{ pasteKey }}</kbd></span>
+        <span class="intro__or">{{ t('intro.or') }} <kbd>{{ pasteKey }}</kbd></span>
       </div>
 
       <dl class="facts">
         <div class="facts__row">
-          <dt>Opens</dt>
-          <dd>PNG, JPEG, WebP, AVIF, HEIC, JPEG XL, SVG, TIFF, BMP and ICO</dd>
+          <dt>{{ t('intro.opens') }}</dt>
+          <dd>{{ t('intro.opensList') }}</dd>
         </div>
         <div class="facts__row">
-          <dt>Limits</dt>
-          <dd>None set. Big batches depend on this device’s memory</dd>
+          <dt>{{ t('intro.limits') }}</dt>
+          <dd>{{ t('intro.limitsText') }}</dd>
         </div>
         <div class="facts__row">
-          <dt>Uploads</dt>
-          <dd>None. Everything runs on this device</dd>
+          <dt>{{ t('intro.uploads') }}</dt>
+          <dd>{{ t('intro.uploadsText') }}</dd>
         </div>
         <div class="facts__row">
-          <dt>Price</dt>
-          <dd>Free and <a :href="SOURCE_REPOSITORY_URL" target="_blank" rel="noopener">open source</a></dd>
+          <dt>{{ t('intro.price') }}</dt>
+          <dd>{{ t('intro.free') }} <a :href="SOURCE_REPOSITORY_URL" target="_blank" rel="noopener">{{ t('intro.openSource') }}</a></dd>
         </div>
       </dl>
     </div>
@@ -41,31 +38,33 @@
         <img
           class="sample__img"
           src="/samples/symi-houses-intro.webp"
-          alt="Houses climbing a hillside above the harbour of Symi, Greece"
+          :alt="t('intro.sampleAlt')"
           width="1227"
           height="1534"
           decoding="async"
         />
         <span class="sample__line" aria-hidden="true" />
         <span class="glass tag tag--left">
-          <span class="tag__title">Original</span>
-          <span class="tag__meta num">JPEG · 3.13 MB</span>
+          <span class="tag__title">{{ t('compare.original') }}</span>
+          <span class="tag__meta num">JPEG · {{ formatBytes(3_130_000) }}</span>
         </span>
         <span class="glass tag tag--right">
           <span class="tag__title">WebP</span>
-          <span class="tag__meta num">657 KB · 79% smaller</span>
+          <span class="tag__meta num">{{ formatBytes(657_000) }} · {{ t('change.smaller', { n: 79 }) }}</span>
         </span>
-        <span class="sample__call">{{ loading ? 'Opening…' : 'Try it on this photo' }}</span>
+        <span class="sample__call">{{ loading ? t('intro.opening') : t('intro.try') }}</span>
       </button>
-      <figcaption class="sample__credit">Symi, Greece. Photo by Jebulon, CC0</figcaption>
+      <figcaption class="sample__credit">{{ t('intro.credit') }}</figcaption>
     </figure>
   </section>
 </template>
 
 <script setup lang="ts">
+import { t } from '@/i18n'
 import { ref } from 'vue'
 import Icon from './Icon.vue'
 import { chord } from '@/app/commands'
+import { formatBytes } from '@/app/output'
 import { SOURCE_REPOSITORY_URL } from '@/constants/site'
 import { useWorkspace } from '@/app/stores/workspace'
 import { useToastStore } from '@/app/stores/toast'
@@ -83,7 +82,7 @@ async function trySample() {
     const blob = await res.blob()
     await ws.addFiles([new File([blob], 'symi-houses.jpg', { type: 'image/jpeg' })])
   } catch {
-    useToastStore().error('Couldn’t load the sample photo', 'Check your connection and try again.')
+    useToastStore().error(t('intro.sampleFailed'), t('intro.sampleFailedHint'))
   } finally {
     loading.value = false
   }

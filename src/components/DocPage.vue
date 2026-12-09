@@ -14,13 +14,13 @@
         </div>
       </main>
 
-      <aside class="side" :aria-label="`About ${title}`">
+      <aside class="side" :aria-label="t('doc.about', { title })">
         <div class="side__head">
           <h1 class="side__title">{{ title }}</h1>
           <p class="side__lede">{{ lede }}</p>
         </div>
 
-        <nav v-if="sections.length" class="index" aria-label="On this page">
+        <nav v-if="sections.length" class="index" :aria-label="t('doc.onThisPage')">
           <a
             v-for="s in sections"
             :key="s.id"
@@ -35,19 +35,19 @@
         </nav>
 
         <div class="side__bottom">
-          <RouterLink v-if="action" :to="action.to" class="back">
+          <RouterLink v-if="action" :to="href(action.to)" class="back">
             <span>{{ action.label }}</span>
             <Icon name="arrow-right" class="back__go" />
           </RouterLink>
-          <RouterLink v-else to="/" class="back">
+          <RouterLink v-else :to="href('/')" class="back">
             <Icon name="arrow-left" />
-            <span>Back to Shifteo</span>
+            <span>{{ t('doc.back') }}</span>
           </RouterLink>
           <SiteLinks class="phone-links" />
           <p class="side__maker">
-            Made by <a :href="MAKER_URL" target="_blank" rel="noopener">Pedro Borges</a> as part of
+            {{ t('doc.madeBy') }} <a :href="MAKER_URL" target="_blank" rel="noopener">Pedro Borges</a> {{ t('doc.partOf') }}
             <a :href="MOSI_URL" target="_blank" rel="noopener">mosi</a>.
-            <a :href="ISSUES_URL" target="_blank" rel="noopener">Report a bug</a>
+            <a :href="ISSUES_URL" target="_blank" rel="noopener">{{ t('doc.bug') }}</a>
           </p>
         </div>
       </aside>
@@ -56,6 +56,7 @@
 </template>
 
 <script setup lang="ts">
+import { t, href } from '@/i18n'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import Icon from './Icon.vue'

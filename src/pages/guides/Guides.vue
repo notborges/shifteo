@@ -26,15 +26,15 @@
     <h2 id="guides">Guides</h2>
     <ul class="guides">
       <li>
-        <RouterLink to="/heic-to-jpg">HEIC to JPG</RouterLink>
+        <RouterLink :to="href('/heic-to-jpg')">HEIC to JPG</RouterLink>
         <span>Turn iPhone photos into JPGs that open anywhere.</span>
       </li>
       <li>
-        <RouterLink to="/png-to-webp">PNG to WebP</RouterLink>
+        <RouterLink :to="href('/png-to-webp')">PNG to WebP</RouterLink>
         <span>A third of the size, with every pixel and the transparency kept.</span>
       </li>
       <li>
-        <RouterLink to="/privacy">Privacy</RouterLink>
+        <RouterLink :to="href('/privacy')">Privacy</RouterLink>
         <span>Why your images never leave your device.</span>
       </li>
     </ul>
@@ -42,6 +42,7 @@
 </template>
 
 <script setup lang="ts">
+import { href } from '@/i18n'
 import { RouterLink } from 'vue-router'
 import DocPage from '@/components/DocPage.vue'
 

@@ -8,7 +8,7 @@
       'is-scrubbing': scrubbing,
       'is-busy': item?.status === 'working'
     }"
-    aria-label="Compare original and result"
+    :aria-label="t('compare.label')"
     @pointerdown="onPointerDown"
     @wheel="stage.onWheel"
     @dblclick="onDoubleClick"
@@ -63,15 +63,15 @@
       >
         <span class="divider__line" aria-hidden="true" />
         <button
-          v-tip="scrubbing ? null : { text: 'Drag to compare', hint: 'Double-click to centre it' }"
+          v-tip="scrubbing ? null : { text: t('compare.drag'), hint: t('compare.dragHint') }"
           type="button"
           class="divider__grip"
           role="slider"
-          aria-label="Comparison position"
+          :aria-label="t('compare.position')"
           aria-valuemin="0"
           aria-valuemax="100"
           :aria-valuenow="Math.round(splitFrac * 100)"
-          :aria-valuetext="`Original on the left, result on the right, split at ${Math.round(splitFrac * 100)}%`"
+          :aria-valuetext="t('compare.positionText', { n: Math.round(splitFrac * 100) })"
           @pointerdown.stop="startSplit"
           @dblclick.stop="animateSplitTo(0.5)"
           @keydown="onSplitKey"
@@ -82,7 +82,7 @@
 
       <template v-if="!cropping">
         <div class="glass tag tag--left" :style="{ opacity: leftTagOpacity }">
-          <span class="tag__title">Original</span>
+          <span class="tag__title">{{ t('compare.original') }}</span>
           <span class="tag__meta num">{{ sourceName }} · {{ formatBytes(item.size) }}<span v-if="item.width" class="tag__dim"> · {{ item.width }} × {{ item.height }}</span></span>
         </div>
 
@@ -93,30 +93,31 @@
             <template v-else-if="item.result">
               {{ item.result.draft ? '≈ ' : '' }}{{ formatBytes(item.result.size) }}<span class="tag__dim"> · {{ item.result.width }} × {{ item.result.height }}</span>
             </template>
-            <template v-else-if="item.status === 'working'">Converting… {{ Math.round(item.progress * 100) }}%</template>
-            <template v-else>Waiting to convert</template>
+            <template v-else-if="item.status === 'working'">{{ t('compare.converting', { n: Math.round(item.progress * 100) }) }}</template>
+            <template v-else>{{ t('compare.waiting') }}</template>
           </span>
-          <button v-if="item.status === 'error'" class="tag__retry" type="button" @click="ws.retry(item.id)">Try again</button>
+          <button v-if="item.status === 'error'" class="tag__retry" type="button" @click="ws.retry(item.id)">{{ t('compare.retry') }}</button>
         </div>
 
         <div class="screen-bar screen-bar--bottom" @pointerdown.stop>
           <span v-if="hint" class="glass screen-hint">{{ hint }}</span>
-          <div class="glass chips" role="radiogroup" aria-label="Zoom">
-            <button v-tip="{ text: 'Fit to the screen', keys: ['Z'] }" type="button" role="radio" class="chip" :aria-checked="stage.zoom.value === 'fit'" @click="stage.setZoom('fit')">Fit</button>
-            <button v-tip="{ text: 'Actual pixels', keys: ['Z'], hint: 'Pinch or ⌘-scroll to zoom further' }" type="button" role="radio" class="chip num" :aria-checked="stage.zoom.value === 'actual'" @click="stage.setZoom('actual')">100%</button>
+          <div class="glass chips" role="radiogroup" :aria-label="t('compare.zoom')">
+            <button v-tip="{ text: t('compare.fitTip'), keys: ['Z'] }" type="button" role="radio" class="chip" :aria-checked="stage.zoom.value === 'fit'" @click="stage.setZoom('fit')">{{ t('compare.fit') }}</button>
+            <button v-tip="{ text: t('compare.actual'), keys: ['Z'], hint: t('compare.actualHint') }" type="button" role="radio" class="chip num" :aria-checked="stage.zoom.value === 'actual'" @click="stage.setZoom('actual')">100%</button>
             <span v-if="stage.zoom.value === 'custom'" class="chip chip--readout num" aria-live="polite">{{ stage.zoomPct.value }}%</span>
           </div>
         </div>
       </template>
 
       <Transition name="peek">
-        <div v-if="peeking" class="peek-label">Original</div>
+        <div v-if="peeking" class="peek-label">{{ t('compare.original') }}</div>
       </Transition>
     </template>
   </section>
 </template>
 
 <script setup lang="ts">
+import { t } from '@/i18n'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Icon from './Icon.vue'
 import CropOverlay from './compare/CropOverlay.vue'
@@ -272,8 +273,8 @@ const targetLabel = computed(() => {
 })
 
 const hint = computed(() => {
-  if (stage.canPan.value) return 'Drag to look around · pinch to zoom · double-click to fit'
-  if (showAfter.value) return 'Drag across the picture to compare · hold space for the original'
+  if (stage.canPan.value) return t('compare.hintPan')
+  if (showAfter.value) return t('compare.hint')
   return ''
 })
 

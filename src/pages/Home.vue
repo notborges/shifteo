@@ -17,7 +17,7 @@
 
             <Transition name="fade">
               <div v-if="dragging" class="drop" aria-hidden="true">
-                <p>Let go to add {{ empty ? 'your images' : 'more images' }}</p>
+                <p>{{ empty ? t('home.dropFirst') : t('home.dropMore') }}</p>
               </div>
             </Transition>
           </div>
@@ -29,7 +29,7 @@
         </template>
       </main>
 
-      <aside class="controls" aria-label="Output settings">
+      <aside class="controls" :aria-label="t('home.settings')">
         <FormatKeys />
         <QualityKnob />
         <SizeControl />
@@ -56,6 +56,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '@/i18n'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import TopBar from '@/components/TopBar.vue'
 import CompareView from '@/components/CompareView.vue'

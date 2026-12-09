@@ -1,35 +1,35 @@
 <template>
   <PopoverPanel
-    title="Effects"
-    label="Effects"
+    :title="t('result.effects')"
+    :label="t('result.effects')"
     :width="352"
-    :all-label="ws.items.length > 1 ? `Use this effect on all ${ws.items.length} images` : undefined"
+    :all-label="ws.items.length > 1 ? t('effects.all', { n: ws.items.length }) : undefined"
     @close="emit('close')"
     @all="copyToAll"
   >
     <template #action>
-      <button v-if="current.kind !== 'none'" type="button" @click="choose('none')">Remove</button>
+      <button v-if="current.kind !== 'none'" type="button" @click="choose('none')">{{ t('effects.remove') }}</button>
     </template>
 
     <!-- Each choice is shown on this picture, so you see what you'll get before picking it. -->
-    <div class="tiles" role="radiogroup" aria-label="Effect">
+    <div class="tiles" role="radiogroup" :aria-label="t('effects.effect')">
       <button
-        v-for="t in tiles"
-        :key="t.kind"
+        v-for="tile in tiles"
+        :key="tile.kind"
         type="button"
         role="radio"
         class="tile"
-        :aria-checked="current.kind === t.kind"
-        @click="choose(t.kind)"
+        :aria-checked="current.kind === tile.kind"
+        @click="choose(tile.kind)"
       >
-        <canvas :ref="(el) => setThumb(t.kind, el as HTMLCanvasElement | null)" class="tile__pic" width="128" height="128" />
-        <span class="tile__name">{{ t.label }}</span>
+        <canvas :ref="(el) => setThumb(tile.kind, el as HTMLCanvasElement | null)" class="tile__pic" width="128" height="128" />
+        <span class="tile__name">{{ effectName(tile.kind) }}</span>
       </button>
     </div>
 
     <div v-if="spec" class="controls">
       <div class="slider-row">
-        <label for="fx-size">{{ spec.sizeLabel }}</label>
+        <label for="fx-size">{{ t(`effects.size.${spec.kind}` as MessageKey) }}</label>
         <output class="num" for="fx-size">{{ current.size }}{{ spec.unit ? ` ${spec.unit}` : '' }}</output>
         <input
           id="fx-size"
@@ -42,7 +42,7 @@
           @dblclick="set({ size: spec.size })"
         />
       </div>
-      <div class="styles" role="radiogroup" :aria-label="`${spec.label} style`" :style="{ '--n': spec.styles.length }">
+      <div class="styles" role="radiogroup" :aria-label="t('effects.style', { name: effectName(spec.kind) })" :style="{ '--n': spec.styles.length }">
         <button
           v-for="st in spec.styles"
           :key="st.id"
@@ -51,14 +51,15 @@
           class="key styles__key"
           :aria-checked="current.style === st.id"
           @click="set({ style: st.id })"
-        >{{ st.label }}</button>
+        >{{ t(`effects.styles.${spec.kind}.${st.id}` as MessageKey) }}</button>
       </div>
     </div>
-    <p v-else class="note">Turn the picture into pixels, dots, characters or ink. Applied after light and colour.</p>
+    <p v-else class="note">{{ t('effects.note') }}</p>
   </PopoverPanel>
 </template>
 
 <script setup lang="ts">
+import { t, type MessageKey } from '@/i18n'
 import { computed, nextTick, onBeforeUnmount, onMounted, watch } from 'vue'
 import PopoverPanel from './PopoverPanel.vue'
 import { useWorkspace } from '@/app/stores/workspace'
@@ -74,7 +75,8 @@ const emit = defineEmits<{ (e: 'close'): void }>()
 const ws = useWorkspace()
 const current = computed<Effect>(() => props.item.edits.effect ?? NO_EFFECT)
 const spec = computed(() => specOf(current.value.kind))
-const tiles = [{ kind: 'none' as EffectKind, label: 'None' }, ...EFFECTS.map(e => ({ kind: e.kind as EffectKind, label: e.label }))]
+const tiles = [{ kind: 'none' as EffectKind }, ...EFFECTS.map(e => ({ kind: e.kind as EffectKind }))]
+const effectName = (kind: EffectKind) => t(`effects.name.${kind}` as MessageKey)
 
 function choose(kind: EffectKind) {
   // Coming back to the same effect keeps its settings; a new one starts from its defaults.
@@ -90,7 +92,7 @@ function copyToAll() {
   for (const it of ws.items) {
     if (it.id !== props.item.id) ws.updateEdits(it.id, { effect: { ...current.value } })
   }
-  useToastStore().success('Effect copied', `All ${ws.items.length} images now use ${spec.value?.label ?? 'no effect'}.`)
+  useToastStore().success(t('effects.copied'), t('effects.copiedHint', { n: ws.items.length, name: effectName(current.value.kind) }))
 }
 
 /* Thumbnails: the middle of this picture, with its light and colour, through each effect. */

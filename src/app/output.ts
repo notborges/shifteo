@@ -2,6 +2,7 @@ import { isImageFormat, type ImageFormat } from '@/constants/image'
 import { NO_EFFECT } from './effects'
 import type { ImageConvertOpts } from '@/workers/types'
 import type { CropFraction, FitMode, ImageEdits, OutputChoice, OutputSettings, WorkItem } from './types'
+import { formatNumber, t } from '@/i18n'
 
 export interface FormatInfo {
   id: OutputChoice
@@ -12,18 +13,18 @@ export interface FormatInfo {
 }
 
 export const PRIMARY_FORMATS: FormatInfo[] = [
-  { id: 'webp', label: 'WebP', short: 'WebP', hint: 'Small, and every browser and app opens it.' },
-  { id: 'avif', label: 'AVIF', short: 'AVIF', hint: 'The smallest files. Takes a little longer to make.' },
-  { id: 'jpeg', label: 'JPEG', short: 'JPEG', hint: 'For photos. Opens anywhere, even on old devices.' },
-  { id: 'png', label: 'PNG', short: 'PNG', hint: 'Keeps every pixel and transparency. Large for photos.' },
-  { id: 'jxl', label: 'JPEG XL', short: 'JPEG XL', hint: 'Very small, but few apps can open it yet.' },
-  { id: 'original', label: 'Same as file', short: 'Same', hint: 'Keeps each file’s format and only makes it smaller.' }
+  { id: 'webp', label: 'WebP', short: 'WebP', get hint() { return t('formats.webp') } },
+  { id: 'avif', label: 'AVIF', short: 'AVIF', get hint() { return t('formats.avif') } },
+  { id: 'jpeg', label: 'JPEG', short: 'JPEG', get hint() { return t('formats.jpeg') } },
+  { id: 'png', label: 'PNG', short: 'PNG', get hint() { return t('formats.png') } },
+  { id: 'jxl', label: 'JPEG XL', short: 'JPEG XL', get hint() { return t('formats.jxl') } },
+  { id: 'original', get label() { return t('formats.sameLabel') }, get short() { return t('formats.sameShort') }, get hint() { return t('formats.same') } }
 ]
 
 export const OTHER_FORMATS: FormatInfo[] = [
-  { id: 'tiff', label: 'TIFF', short: 'TIFF', hint: 'Uncompressed, for print and archives.' },
-  { id: 'bmp', label: 'BMP', short: 'BMP', hint: 'An uncompressed bitmap, for old software.' },
-  { id: 'ico', label: 'ICO', short: 'ICO', hint: 'For Windows icons and favicons.' }
+  { id: 'tiff', label: 'TIFF', short: 'TIFF', get hint() { return t('formats.tiff') } },
+  { id: 'bmp', label: 'BMP', short: 'BMP', get hint() { return t('formats.bmp') } },
+  { id: 'ico', label: 'ICO', short: 'ICO', get hint() { return t('formats.ico') } }
 ]
 
 export const ALL_FORMATS = [...PRIMARY_FORMATS, ...OTHER_FORMATS]
@@ -56,11 +57,11 @@ export function isLossless(format: ImageFormat): boolean {
 }
 
 export const SIZE_PRESETS: { label: string; width: number; height: number; fit: FitMode; hint: string }[] = [
-  { label: '2560', width: 2560, height: 2560, fit: 'inside', hint: 'Longest side at most 2560 px' },
-  { label: '1920', width: 1920, height: 1920, fit: 'inside', hint: 'Longest side at most 1920 px' },
-  { label: '1280', width: 1280, height: 1280, fit: 'inside', hint: 'Longest side at most 1280 px' },
-  { label: '1080²', width: 1080, height: 1080, fit: 'cover', hint: 'Square 1080 × 1080, cropped to fill' },
-  { label: '1200×630', width: 1200, height: 630, fit: 'cover', hint: 'Link preview 1200 × 630, cropped to fill' }
+  { label: '2560', width: 2560, height: 2560, fit: 'inside', get hint() { return t('size.presetLongest', { n: 2560 }) } },
+  { label: '1920', width: 1920, height: 1920, fit: 'inside', get hint() { return t('size.presetLongest', { n: 1920 }) } },
+  { label: '1280', width: 1280, height: 1280, fit: 'inside', get hint() { return t('size.presetLongest', { n: 1280 }) } },
+  { label: '1080²', width: 1080, height: 1080, fit: 'cover', get hint() { return t('size.presetSquare') } },
+  { label: '1200×630', width: 1200, height: 630, fit: 'cover', get hint() { return t('size.presetPreview') } }
 ]
 export const SCALE_PRESETS = [75, 50, 25]
 export const CROP_ASPECTS = ['free', 'original', '1:1', '4:3', '3:2', '16:9', '4:5', '9:16'] as const
@@ -298,8 +299,8 @@ export function outputFilename(name: string, format: ImageFormat): string {
 
 export function formatBytes(bytes: number): string {
   if (bytes < 1000) return `${bytes} B`
-  if (bytes < 1000 * 1000) return `${(bytes / 1000).toFixed(bytes < 10_000 ? 1 : 0)} KB`
-  return `${(bytes / 1000 / 1000).toFixed(bytes < 10_000_000 ? 2 : 1)} MB`
+  if (bytes < 1000 * 1000) return `${formatNumber(bytes / 1000, bytes < 10_000 ? 1 : 0)} KB`
+  return `${formatNumber(bytes / 1000 / 1000, bytes < 10_000_000 ? 2 : 1)} MB`
 }
 
 /** Change from before to after as a signed whole percentage, e.g. "−83%" or "+12%". */
@@ -312,11 +313,11 @@ export function formatChange(before: number, after: number): string {
 
 /** What a quality setting means, in words. */
 export function describeQuality(q: number): string {
-  if (q >= 92) return 'Nearly lossless. Files stay large.'
-  if (q >= 75) return 'Looks the same as the original to most people.'
-  if (q >= 55) return 'Smaller. Fine detail starts to soften.'
-  if (q >= 30) return 'Much smaller. You’ll notice it up close.'
-  return 'Tiny files that look visibly rough.'
+  if (q >= 92) return t('quality.says92')
+  if (q >= 75) return t('quality.says75')
+  if (q >= 55) return t('quality.says55')
+  if (q >= 30) return t('quality.says30')
+  return t('quality.saysLow')
 }
 
 /** A size split into number and unit, for setting the unit smaller. */

@@ -1,8 +1,108 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://shifteo.mosi.sh/</loc></url>
-  <url><loc>https://shifteo.mosi.sh/privacy</loc></url>
-  <url><loc>https://shifteo.mosi.sh/guides</loc></url>
-  <url><loc>https://shifteo.mosi.sh/heic-to-jpg</loc></url>
-  <url><loc>https://shifteo.mosi.sh/png-to-webp</loc></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://shifteo.mosi.sh/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shifteo.mosi.sh/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://shifteo.mosi.sh/pt"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://shifteo.mosi.sh/es"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shifteo.mosi.sh/"/>
+  </url>
+  <url>
+    <loc>https://shifteo.mosi.sh/pt</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shifteo.mosi.sh/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://shifteo.mosi.sh/pt"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://shifteo.mosi.sh/es"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shifteo.mosi.sh/"/>
+  </url>
+  <url>
+    <loc>https://shifteo.mosi.sh/es</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shifteo.mosi.sh/"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://shifteo.mosi.sh/pt"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://shifteo.mosi.sh/es"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shifteo.mosi.sh/"/>
+  </url>
+  <url>
+    <loc>https://shifteo.mosi.sh/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shifteo.mosi.sh/privacy"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://shifteo.mosi.sh/pt/privacy"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://shifteo.mosi.sh/es/privacy"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shifteo.mosi.sh/privacy"/>
+  </url>
+  <url>
+    <loc>https://shifteo.mosi.sh/pt/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shifteo.mosi.sh/privacy"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://shifteo.mosi.sh/pt/privacy"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://shifteo.mosi.sh/es/privacy"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shifteo.mosi.sh/privacy"/>
+  </url>
+  <url>
+    <loc>https://shifteo.mosi.sh/es/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shifteo.mosi.sh/privacy"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://shifteo.mosi.sh/pt/privacy"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://shifteo.mosi.sh/es/privacy"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shifteo.mosi.sh/privacy"/>
+  </url>
+  <url>
+    <loc>https://shifteo.mosi.sh/guides</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shifteo.mosi.sh/guides"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://shifteo.mosi.sh/pt/guides"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://shifteo.mosi.sh/es/guides"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shifteo.mosi.sh/guides"/>
+  </url>
+  <url>
+    <loc>https://shifteo.mosi.sh/pt/guides</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shifteo.mosi.sh/guides"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://shifteo.mosi.sh/pt/guides"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://shifteo.mosi.sh/es/guides"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shifteo.mosi.sh/guides"/>
+  </url>
+  <url>
+    <loc>https://shifteo.mosi.sh/es/guides</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shifteo.mosi.sh/guides"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://shifteo.mosi.sh/pt/guides"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://shifteo.mosi.sh/es/guides"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shifteo.mosi.sh/guides"/>
+  </url>
+  <url>
+    <loc>https://shifteo.mosi.sh/heic-to-jpg</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shifteo.mosi.sh/heic-to-jpg"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://shifteo.mosi.sh/pt/heic-to-jpg"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://shifteo.mosi.sh/es/heic-to-jpg"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shifteo.mosi.sh/heic-to-jpg"/>
+  </url>
+  <url>
+    <loc>https://shifteo.mosi.sh/pt/heic-to-jpg</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shifteo.mosi.sh/heic-to-jpg"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://shifteo.mosi.sh/pt/heic-to-jpg"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://shifteo.mosi.sh/es/heic-to-jpg"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shifteo.mosi.sh/heic-to-jpg"/>
+  </url>
+  <url>
+    <loc>https://shifteo.mosi.sh/es/heic-to-jpg</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shifteo.mosi.sh/heic-to-jpg"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://shifteo.mosi.sh/pt/heic-to-jpg"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://shifteo.mosi.sh/es/heic-to-jpg"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shifteo.mosi.sh/heic-to-jpg"/>
+  </url>
+  <url>
+    <loc>https://shifteo.mosi.sh/png-to-webp</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shifteo.mosi.sh/png-to-webp"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://shifteo.mosi.sh/pt/png-to-webp"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://shifteo.mosi.sh/es/png-to-webp"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shifteo.mosi.sh/png-to-webp"/>
+  </url>
+  <url>
+    <loc>https://shifteo.mosi.sh/pt/png-to-webp</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shifteo.mosi.sh/png-to-webp"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://shifteo.mosi.sh/pt/png-to-webp"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://shifteo.mosi.sh/es/png-to-webp"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shifteo.mosi.sh/png-to-webp"/>
+  </url>
+  <url>
+    <loc>https://shifteo.mosi.sh/es/png-to-webp</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shifteo.mosi.sh/png-to-webp"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://shifteo.mosi.sh/pt/png-to-webp"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://shifteo.mosi.sh/es/png-to-webp"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shifteo.mosi.sh/png-to-webp"/>
+  </url>
 </urlset>

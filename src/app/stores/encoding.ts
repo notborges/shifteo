@@ -7,6 +7,7 @@ import type { ItemResult, OutputSettings, WorkItem } from '@/app/types'
 import { buildConvertOpts, lookKey, optsKey, outputFilename } from '@/app/output'
 import { canDisplay, decodeToPng, knownDisplayable } from '@/app/sources'
 import type { useWorkspace } from './workspace'
+import { t } from '@/i18n'
 
 /*
  * The encode queue. Nothing is encoded while a setting is still moving: the image on screen
@@ -203,7 +204,7 @@ function convertWhole(ws: Workspace, item: WorkItem, opts: ImageConvertOpts, key
       item.status = 'error'
       item.errorKey = key
       const message = error instanceof Error ? error.message.replace(/^Image conversion failed: /, '') : ''
-      item.error = message ? `Couldn’t convert: ${message}` : 'Couldn’t convert this image.'
+      item.error = message ? t('errors.convertWith', { message }) : t('errors.convert')
     }
   })
 }

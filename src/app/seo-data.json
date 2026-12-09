@@ -4,6 +4,16 @@
     "path": "/",
     "title": "Shifteo: free image converter and compressor, no uploads",
     "description": "Convert and compress images to WebP, AVIF, JPEG, PNG and more. Resize, compare with the original and download them all. Free, open source, and nothing is uploaded.",
+    "i18n": {
+      "pt": {
+        "title": "Shifteo: converter e comprimir imagens grátis, sem enviar",
+        "description": "Converta e comprima imagens em WebP, AVIF, JPEG, PNG e mais. Redimensione, compare com o original e baixe tudo. Grátis, de código aberto e sem enviar arquivos."
+      },
+      "es": {
+        "title": "Shifteo: convertir y comprimir imágenes gratis, sin subirlas",
+        "description": "Convierte y comprime imágenes en WebP, AVIF, JPEG, PNG y más. Cambia su tamaño, compáralas con el original y descárgalas todas. Gratis, de código abierto y sin subir archivos."
+      }
+    },
     "structuredData": [
       {
         "@context": "https://schema.org",
@@ -14,7 +24,9 @@
             "url": "{{siteUrl}}/",
             "name": "Shifteo",
             "inLanguage": "en",
-            "publisher": { "@id": "https://pborges.dev/#person" }
+            "publisher": {
+              "@id": "https://pborges.dev/#person"
+            }
           },
           {
             "@type": "Person",
@@ -33,10 +45,16 @@
             "operatingSystem": "Any operating system with a modern web browser",
             "browserRequirements": "Requires JavaScript, WebAssembly and Web Workers.",
             "isAccessibleForFree": true,
-            "offers": { "@type": "Offer", "price": 0, "priceCurrency": "USD" },
+            "offers": {
+              "@type": "Offer",
+              "price": 0,
+              "priceCurrency": "USD"
+            },
             "license": "https://github.com/notborges/shifteo/blob/main/LICENSE",
             "codeRepository": "https://github.com/notborges/shifteo",
-            "creator": { "@id": "https://pborges.dev/#person" },
+            "creator": {
+              "@id": "https://pborges.dev/#person"
+            },
             "image": "{{siteUrl}}/og-image.jpg",
             "featureList": [
               "Convert to WebP, AVIF, JPEG, PNG, JPEG XL, TIFF, BMP and ICO",
@@ -55,31 +73,81 @@
     "name": "privacy",
     "path": "/privacy",
     "title": "Shifteo privacy: your images never leave your device",
-    "description": "Shifteo converts images inside your browser. Nothing is uploaded, nothing is tracked, and saved files carry no metadata. Here’s what is stored and for how long."
+    "description": "Shifteo converts images inside your browser. Nothing is uploaded, nothing is tracked, and saved files carry no metadata. Here’s what is stored and for how long.",
+    "i18n": {
+      "pt": {
+        "title": "Privacidade no Shifteo: suas imagens ficam no seu dispositivo",
+        "description": "O Shifteo converte imagens no navegador. Sem envios nem rastreamento, e os arquivos salvos ficam sem metadados. Veja o que fica armazenado e por quanto tempo."
+      },
+      "es": {
+        "title": "Privacidad en Shifteo: tus imágenes se quedan en tu dispositivo",
+        "description": "Shifteo convierte imágenes en tu navegador. Sin subidas ni rastreo, y los archivos guardados quedan sin metadatos. Descubre qué se guarda y durante cuánto tiempo."
+      }
+    }
   },
   {
     "name": "guides",
     "path": "/guides",
     "title": "Shifteo guides: which image format to use, and how to convert",
-    "description": "WebP, AVIF, JPEG, PNG or JPEG XL: which format to save to, and tested guides for converting HEIC to JPG and PNG to WebP in your browser."
+    "description": "WebP, AVIF, JPEG, PNG or JPEG XL: which format to save to, and tested guides for converting HEIC to JPG and PNG to WebP in your browser.",
+    "i18n": {
+      "pt": {
+        "title": "Guias do Shifteo: qual formato de imagem usar e como converter",
+        "description": "WebP, AVIF, JPEG, PNG ou JPEG XL? Saiba qual usar e siga guias testados para converter HEIC para JPG e PNG para WebP no navegador."
+      },
+      "es": {
+        "title": "Guías de Shifteo: qué formato de imagen usar y cómo convertir",
+        "description": "¿WebP, AVIF, JPEG, PNG o JPEG XL? Elige el formato y sigue guías probadas para convertir HEIC a JPG y PNG a WebP en tu navegador."
+      }
+    }
   },
   {
     "name": "heic-to-jpg",
     "path": "/heic-to-jpg",
     "title": "HEIC to JPG: convert iPhone photos without uploading",
-    "description": "Convert iPhone HEIC photos to JPG on your device. Save one photo or download a batch as a ZIP. Free, no uploads and no account."
+    "description": "Convert iPhone HEIC photos to JPG on your device. Save one photo or download a batch as a ZIP. Free, no uploads and no account.",
+    "i18n": {
+      "pt": {
+        "title": "Converter HEIC para JPG: fotos do iPhone sem enviar arquivos",
+        "description": "Converta fotos HEIC do iPhone para JPG no seu dispositivo. Salve uma foto ou baixe várias em ZIP. Grátis, sem enviar arquivos e sem conta."
+      },
+      "es": {
+        "title": "Convertir HEIC a JPG: fotos del iPhone sin subir archivos",
+        "description": "Convierte fotos HEIC del iPhone a JPG en tu dispositivo. Guarda una foto o descarga varias en un ZIP. Gratis, sin subir archivos y sin cuenta."
+      }
+    }
   },
   {
     "name": "png-to-webp",
     "path": "/png-to-webp",
     "title": "PNG to WebP: a third of the size, same pixels",
-    "description": "Convert PNG images to lossless WebP on your device, keeping every pixel and the transparency. Compare the size before saving. Free, no uploads."
+    "description": "Convert PNG images to lossless WebP on your device, keeping every pixel and the transparency. Compare the size before saving. Free, no uploads.",
+    "i18n": {
+      "pt": {
+        "title": "Converter PNG para WebP: um terço do tamanho, mesmos pixels",
+        "description": "Converta imagens PNG para WebP sem perdas no seu dispositivo e mantenha cada pixel e a transparência. Compare o tamanho antes de salvar. Grátis e sem enviar arquivos."
+      },
+      "es": {
+        "title": "Convertir PNG a WebP: un tercio del tamaño, mismos píxeles",
+        "description": "Convierte imágenes PNG a WebP sin pérdida en tu dispositivo y conserva cada píxel y la transparencia. Compara el tamaño antes de guardar. Gratis y sin subir archivos."
+      }
+    }
   },
   {
     "name": "licenses",
     "path": "/licenses",
     "title": "Open-source licenses used in Shifteo",
     "description": "Licenses and attributions for the open-source libraries powering Shifteo.",
+    "i18n": {
+      "pt": {
+        "title": "Licenças de código aberto do Shifteo",
+        "description": "Licenças e créditos das bibliotecas de código aberto que o Shifteo usa."
+      },
+      "es": {
+        "title": "Licencias de código abierto de Shifteo",
+        "description": "Licencias y créditos de las bibliotecas de código abierto que usa Shifteo."
+      }
+    },
     "noindex": true
   },
   {
@@ -87,6 +155,16 @@
     "path": "/404",
     "title": "Shifteo: page not found",
     "description": "There’s nothing at this address. Shifteo, the image converter, is on the home page.",
+    "i18n": {
+      "pt": {
+        "title": "Shifteo: página não encontrada",
+        "description": "Não há nada neste endereço. O conversor de imagens Shifteo está na página inicial."
+      },
+      "es": {
+        "title": "Shifteo: página no encontrada",
+        "description": "No hay nada en esta dirección. El conversor de imágenes Shifteo está en la página de inicio."
+      }
+    },
     "noindex": true,
     "unlisted": true
   }

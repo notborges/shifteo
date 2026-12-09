@@ -10,7 +10,7 @@
               <p class="toast__title">{{ toast.title }}</p>
               <p v-if="toast.message" class="toast__body">{{ toast.message }}</p>
             </div>
-            <button class="toast__close" type="button" aria-label="Dismiss" @click="store.remove(toast.id)">
+            <button class="toast__close" type="button" :aria-label="t('toast.dismiss')" @click="store.remove(toast.id)">
               <Icon name="x" />
             </button>
           </div>
@@ -21,6 +21,7 @@
 </template>
 
 <script setup lang="ts">
+import { t } from '@/i18n'
 import { storeToRefs } from 'pinia'
 import Icon from './Icon.vue'
 import { useToastStore, type ToastType } from '@/app/stores/toast'

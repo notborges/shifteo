@@ -9,7 +9,7 @@
         type="button"
         class="crop__handle"
         :class="`crop__handle--${corner}`"
-        :aria-label="`Resize crop from ${corner} corner`"
+        :aria-label="t(`crop.corner.${corner}` as MessageKey)"
         @pointerdown.stop="start($event, corner)"
       />
     </div>
@@ -20,7 +20,7 @@
       <template v-for="(side, i) in SIDES" :key="side">
         <span v-if="i" class="sizes__x" aria-hidden="true">×</span>
         <label class="size">
-          <span>{{ side === 'width' ? 'W' : 'H' }}</span>
+          <span>{{ side === 'width' ? t('size.w') : t('size.h') }}</span>
           <input
             class="num"
             type="number"
@@ -28,7 +28,7 @@
             min="1"
             :max="turned[side]"
             :value="px[side]"
-            :aria-label="`Crop ${side} in pixels`"
+            :aria-label="side === 'width' ? t('crop.width') : t('crop.height')"
             @change="onSide(side, $event)"
             @keydown.enter="($event.target as HTMLInputElement).blur()"
           />
@@ -36,31 +36,32 @@
       </template>
       <span class="sizes__unit">px</span>
     </div>
-    <div class="glass chips" role="radiogroup" aria-label="Crop shape">
+    <div class="glass chips" role="radiogroup" :aria-label="t('crop.shape')">
       <button
         v-for="aspect in CROP_ASPECTS"
         :key="aspect"
-        v-tip="aspect === 'free' ? 'Any shape' : aspect === 'original' ? 'Same shape as the picture' : `${aspect} shape`"
+        v-tip="aspect === 'free' ? t('crop.freeTip') : aspect === 'original' ? t('crop.originalTip') : t('crop.ratioTip', { ratio: aspect })"
         type="button"
         role="radio"
         class="chip"
         :aria-checked="shape === aspect"
         @click="setShape(aspect)"
-      >{{ aspect === 'free' ? 'Free' : aspect === 'original' ? 'Original' : aspect }}</button>
+      >{{ aspect === 'free' ? t('crop.free') : aspect === 'original' ? t('size.original') : aspect }}</button>
     </div>
   </div>
 
   <div class="screen-bar screen-bar--bottom" @pointerdown.stop>
-    <span class="glass screen-hint">Drag the corners, or type a size. Shapes keep their proportions.</span>
+    <span class="glass screen-hint">{{ t('crop.hint') }}</span>
     <div class="glass chips">
-      <button class="chip" type="button" @click="emit('done')">Cancel</button>
-      <button v-if="item.edits.crop" class="chip" type="button" @click="remove">Remove crop</button>
-      <button class="chip chip--solid" type="button" @click="apply">Crop</button>
+      <button class="chip" type="button" @click="emit('done')">{{ t('crop.cancel') }}</button>
+      <button v-if="item.edits.crop" class="chip" type="button" @click="remove">{{ t('crop.remove') }}</button>
+      <button class="chip chip--solid" type="button" @click="apply">{{ t('result.crop') }}</button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { t, type MessageKey } from '@/i18n'
 import { computed, reactive, ref } from 'vue'
 import { useWorkspace } from '@/app/stores/workspace'
 import { CROP_ASPECTS } from '@/app/output'

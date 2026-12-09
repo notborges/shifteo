@@ -1,11 +1,12 @@
 <template>
   <!-- A guide's next step, inside the reading: the converter, set up for the job. -->
-  <RouterLink class="open" :to="to"><slot /><Icon name="arrow-right" /></RouterLink>
+  <RouterLink class="open" :to="href(to)"><slot /><Icon name="arrow-right" /></RouterLink>
 </template>
 
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
 import Icon from './Icon.vue'
+import { href } from '@/i18n'
 
 defineProps<{ to: string }>()
 </script>

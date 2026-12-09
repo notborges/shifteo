@@ -6,8 +6,17 @@ import { join } from 'node:path'
 
 import seoData from '../src/app/seo-data.json' with { type: 'json' }
 
-/** Each route, and the file Cloudflare serves it from: /privacy from privacy.html, unknown paths from 404.html. */
-const PAGES = seoData.map(({ path }) => ({ path, file: path === '/' ? 'index.html' : `${path.slice(1)}.html` }))
+/** Other languages live under their code: /pt, /pt/privacy, and /pt/404 for missing pages under /pt. */
+const LOCALES = ['', 'pt', 'es']
+
+/**
+ * Each route in each language, and the file Cloudflare serves it from: /privacy from privacy.html,
+ * /pt from pt.html, /pt/privacy from pt/privacy.html, and unknown paths from the nearest 404.html.
+ */
+const PAGES = LOCALES.flatMap(code => seoData.map(({ path }) => {
+  const full = code ? (path === '/' ? `/${code}` : `/${code}${path}`) : path
+  return { path: full, file: full === '/' ? 'index.html' : `${full.slice(1)}.html` }
+}))
 
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' }
 

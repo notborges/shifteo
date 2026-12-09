@@ -61,13 +61,14 @@
     <h2 id="private">Your files stay on your device</h2>
     <p>
       Shifteo converts files inside your browser. They are never uploaded.
-      <RouterLink to="/privacy">How Shifteo handles your images</RouterLink>, or
-      <RouterLink to="/heic-to-jpg">convert HEIC to JPG</RouterLink>.
+      <RouterLink :to="href('/privacy')">How Shifteo handles your images</RouterLink>, or
+      <RouterLink :to="href('/heic-to-jpg')">convert HEIC to JPG</RouterLink>.
     </p>
   </DocPage>
 </template>
 
 <script setup lang="ts">
+import { href } from '@/i18n'
 import { RouterLink } from 'vue-router'
 import DocPage from '@/components/DocPage.vue'
 import OpenConverter from '@/components/OpenConverter.vue'

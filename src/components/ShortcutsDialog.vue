@@ -4,12 +4,12 @@
       <div v-if="open" class="backdrop" @pointerdown.self="emit('close')">
         <div ref="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title" tabindex="-1">
           <header class="sheet__head">
-            <h2 id="shortcuts-title">Keyboard shortcuts</h2>
-            <button v-tip="{ text: 'Close', keys: ['Esc'] }" class="tool" type="button" aria-label="Close" @click="emit('close')"><Icon name="x" /></button>
+            <h2 id="shortcuts-title">{{ t('shortcuts.title') }}</h2>
+            <button v-tip="{ text: t('shortcuts.close'), keys: ['Esc'] }" class="tool" type="button" :aria-label="t('shortcuts.close')" @click="emit('close')"><Icon name="x" /></button>
           </header>
           <div class="cols">
             <section v-for="group in GROUPS" :key="group.title">
-              <h3>{{ group.title }}</h3>
+              <h3>{{ t(`shortcuts.group.${group.title.toLowerCase()}` as MessageKey) }}</h3>
               <dl>
                 <div v-for="row in group.rows" :key="row.label" class="row">
                   <dt>{{ row.label }}</dt>
@@ -25,6 +25,7 @@
 </template>
 
 <script setup lang="ts">
+import { t, type MessageKey } from '@/i18n'
 import { nextTick, ref, watch } from 'vue'
 import Icon from './Icon.vue'
 import { SHORTCUTS } from '@/app/commands'

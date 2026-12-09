@@ -1,5 +1,5 @@
 <template>
-  <section class="shift-panel" aria-label="Download">
+  <section class="shift-panel" :aria-label="t('save.download')">
     <template v-if="ws.items.length">
       <!-- A picture of the totals; its segments are a mouse shortcut to the same choice as the tray. -->
       <div class="meter" aria-hidden="true">
@@ -12,7 +12,7 @@
           :style="{ width: `${seg.width}%` }"
           @click="ws.select(seg.id)"
         />
-        <b class="num">{{ formatBytes(ws.totals.before || beforeAll) }} before</b>
+        <b class="num">{{ t('save.before', { size: formatBytes(ws.totals.before || beforeAll) }) }}</b>
       </div>
 
       <div class="total">
@@ -29,7 +29,7 @@
 
       <div class="actions">
         <button
-          v-tip="sharing ? null : { text: ready > 1 ? 'Download all as a zip' : 'Download', keys: [MOD, 'S'] }"
+          v-tip="sharing ? null : { text: ready > 1 ? t('save.downloadAllZip') : t('save.download'), keys: [MOD, 'S'] }"
           class="shift"
           :class="{ 'is-down': pressed, 'is-saved': saved }"
           type="button"
@@ -50,7 +50,7 @@
           v-if="sharing"
           class="shift-alt"
           type="button"
-          :aria-label="ready > 1 ? 'Download all as a zip' : 'Download'"
+          :aria-label="ready > 1 ? t('save.downloadAllZip') : t('save.download')"
           :disabled="ws.zipping"
           @click="download"
         ><Icon name="download" /></button>
@@ -59,12 +59,13 @@
 
     <p class="private">
       <Icon name="lock" />
-      Processed on this device. Nothing is uploaded.
+      {{ t('save.private') }}
     </p>
   </section>
 </template>
 
 <script setup lang="ts">
+import { t } from '@/i18n'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import Icon from './Icon.vue'
 import { useWorkspace } from '@/app/stores/workspace'
@@ -107,28 +108,28 @@ const deltaLabel = computed(() => {
   const { before, after } = ws.totals
   if (!before) return ''
   const pct = Math.round((1 - after / before) * 100)
-  return pct >= 0 ? `${pct}% smaller` : `${-pct}% larger`
+  return pct >= 0 ? t('change.smaller', { n: pct }) : t('change.larger', { n: -pct })
 })
 
 const progressLabel = computed(() => {
   const n = ws.items.length
   const { pending, failed } = ws.totals
-  if (pending) return `${n - pending} of ${n} ready`
-  if (failed) return `${failed} couldn’t convert`
-  return n === 1 ? 'for 1 image' : `across ${n} images`
+  if (pending) return t('save.ready', { done: n - pending, n })
+  if (failed) return t('save.failed', { n: failed })
+  return t('save.across', { n })
 })
 
 const title = computed(() => {
-  if (ws.zipping) return 'Packing…'
-  if (saved.value) return sharing.value ? 'Done' : 'Saved'
-  if (sharing.value) return 'Save or share'
-  return ready.value > 1 ? 'Download all' : 'Download'
+  if (ws.zipping) return t('save.packing')
+  if (saved.value) return sharing.value ? t('save.done') : t('save.saved')
+  if (sharing.value) return t('save.share')
+  return ready.value > 1 ? t('save.downloadAll') : t('save.download')
 })
 
 const subLabel = computed(() => {
-  if (!ready.value) return 'Nothing ready yet'
-  if (sharing.value) return ready.value === 1 ? 'To Photos, Files or an app' : `${ready.value} images, to Photos, Files or an app`
-  return ready.value === 1 ? 'as a single file' : `${ready.value} images as a zip`
+  if (!ready.value) return t('save.nothingReady')
+  if (sharing.value) return t('save.shareSub', { n: ready.value })
+  return t('save.downloadSub', { n: ready.value })
 })
 
 let savedTimer: ReturnType<typeof setTimeout> | null = null
@@ -137,7 +138,7 @@ async function download() {
   if (!ready.value || ws.zipping) return
   const count = ready.value
   await ws.downloadAll()
-  savedLabel.value = count > 1 ? `${count} images in your downloads` : 'In your downloads'
+  savedLabel.value = t('save.inDownloads', { n: count })
   saved.value = true
   if (savedTimer) clearTimeout(savedTimer)
   savedTimer = setTimeout(() => { saved.value = false }, 1800)
@@ -148,12 +149,12 @@ async function share() {
   const list = files.value
   const outcome = await shareFiles(list)
   if (outcome === 'failed') {
-    useToastStore().error('Couldn’t open the share sheet', 'Downloading instead.')
+    useToastStore().error(t('save.shareFailed'), t('save.shareFailedHint'))
     await download()
     return
   }
   if (outcome === 'cancelled') return
-  savedLabel.value = list.length > 1 ? `${list.length} images` : '1 image'
+  savedLabel.value = t('save.images', { n: list.length })
   saved.value = true
   if (savedTimer) clearTimeout(savedTimer)
   savedTimer = setTimeout(() => { saved.value = false }, 1800)
