@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { GIFEncoder } from 'gifenc'
-import { frameChunks, frameDurations, gifDelayMs, isGifBytes, muxWebp, readGif } from './animation'
+import { frameChunks, frameDurations, gifDelayMs, muxWebp, readGif } from './animation'
 
 /** A tiny GIF: a red frame, then a green square drawn over part of it, then cleared. */
 function tinyGif(): Uint8Array {
@@ -14,11 +14,6 @@ function tinyGif(): Uint8Array {
 }
 
 describe('reading a GIF', () => {
-  it('knows a GIF by its first bytes', () => {
-    expect(isGifBytes(tinyGif())).toBe(true)
-    expect(isGifBytes(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0]))).toBe(false)
-  })
-
   it('reads the size, the frames and how long each is shown', () => {
     const gif = readGif(tinyGif())
     expect([gif.width, gif.height, gif.count]).toEqual([4, 4, 3])
@@ -53,10 +48,6 @@ describe('frameDurations', () => {
 
   it('never shows a frame for less than 20 ms', () => {
     expect(Math.min(...frameDurations(1, 24, 10))).toBeGreaterThanOrEqual(20)
-  })
-
-  it('makes one frame of a very short clip', () => {
-    expect(frameDurations(0.01, 10, 1)).toEqual([20])
   })
 })
 

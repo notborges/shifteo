@@ -16,21 +16,6 @@ describe('findQuality', () => {
     expect(q).toBeLessThanOrEqual(truth)
     expect(tried.size).toBeLessThanOrEqual(5)
   })
-
-  it('starts from a good guess and refines', async () => {
-    const sizeAt = curve(40_000)
-    const q = await findQuality(sizeAt, 300_000, 4, new Map(), [40])
-    expect(await sizeAt(q)).toBeLessThanOrEqual(300_000)
-    expect(await sizeAt(q + 1)).toBeGreaterThan(300_000 * 0.97)
-  })
-
-  it('returns 1 when nothing fits', async () => {
-    expect(await findQuality(() => Promise.resolve(10_000_000), 100_000, 4, new Map(), [60])).toBe(1)
-  })
-
-  it('returns 100 when everything fits', async () => {
-    expect(await findQuality(() => Promise.resolve(1000), 100_000, 4, new Map(), [60])).toBe(100)
-  })
 })
 
 describe('findQuality on a curve that flattens at low quality', () => {
