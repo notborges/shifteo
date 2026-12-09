@@ -15,6 +15,8 @@
       >{{ t('nav.by') }} <MosiMark class="maker__mark" /></a>
     </div>
 
+    <ModeSwitch v-if="modes" class="topbar__mode" />
+
     <SiteLinks class="topbar__links" />
 
     <div class="topbar__tools">
@@ -72,10 +74,11 @@ import Icon from './Icon.vue'
 import MosiMark from './MosiMark.vue'
 import SiteLinks from './SiteLinks.vue'
 import LanguagePicker from './LanguagePicker.vue'
+import ModeSwitch from './ModeSwitch.vue'
 import { theme, toggleTheme } from '@/app/theme'
 import { MOSI_URL } from '@/constants/site'
 
-withDefaults(defineProps<{ shortcuts?: boolean; history?: boolean }>(), { shortcuts: true, history: false })
+withDefaults(defineProps<{ shortcuts?: boolean; history?: boolean; modes?: boolean }>(), { shortcuts: true, history: false, modes: false })
 const ws = useWorkspace()
 const emit = defineEmits<{ (e: 'shortcuts'): void }>()
 </script>
@@ -120,6 +123,22 @@ const emit = defineEmits<{ (e: 'shortcuts'): void }>()
 
 .maker:hover {
   color: var(--ink);
+}
+
+.topbar__mode {
+  flex: none;
+  margin-left: 12px;
+}
+
+/* Narrower windows: the switch drops its icons so the links keep their room. */
+@media (max-width: 1100px) {
+  .topbar__mode :deep(.mode__opt) {
+    padding: 0 12px;
+  }
+
+  .topbar__mode :deep(.mode__opt svg) {
+    display: none;
+  }
 }
 
 .topbar__links {
@@ -197,7 +216,8 @@ const emit = defineEmits<{ (e: 'shortcuts'): void }>()
 }
 
 @media (max-width: 900px) {
-  .topbar__links {
+  .topbar__links,
+  .topbar__mode {
     display: none;
   }
 

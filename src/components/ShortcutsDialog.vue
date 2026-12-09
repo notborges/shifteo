@@ -8,7 +8,7 @@
             <button v-tip="{ text: t('shortcuts.close'), keys: ['Esc'] }" class="tool" type="button" :aria-label="t('shortcuts.close')" @click="emit('close')"><Icon name="x" /></button>
           </header>
           <div class="cols">
-            <section v-for="group in GROUPS" :key="group.title">
+            <section v-for="group in groups" :key="group.title">
               <h3>{{ t(`shortcuts.group.${group.title.toLowerCase()}` as MessageKey) }}</h3>
               <dl>
                 <div v-for="row in group.rows" :key="row.label" class="row">
@@ -26,19 +26,24 @@
 
 <script setup lang="ts">
 import { t, type MessageKey } from '@/i18n'
-import { nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import Icon from './Icon.vue'
-import { SHORTCUTS } from '@/app/commands'
+import { SHORTCUTS, VIDEO_SHORTCUTS } from '@/app/commands'
 
-const props = defineProps<{ open: boolean }>()
+const props = defineProps<{ open: boolean; video?: boolean }>()
 const emit = defineEmits<{ (e: 'close'): void }>()
 const sheet = ref<HTMLElement | null>(null)
 
 /** The shortcuts sheet, grouped, from the same list the key handler uses. */
-const GROUPS = (['Images', 'Output', 'Edit', 'Compare'] as const).map(title => ({
+const IMAGE_GROUPS = (['Images', 'Output', 'Edit', 'Compare'] as const).map(title => ({
   title,
   rows: SHORTCUTS.filter(s => s.group === title)
 }))
+const VIDEO_GROUPS = (['Playback', 'Trim', 'Output', 'Compare'] as const).map(title => ({
+  title,
+  rows: VIDEO_SHORTCUTS.filter(s => s.group === title)
+}))
+const groups = computed(() => (props.video ? VIDEO_GROUPS : IMAGE_GROUPS))
 
 /* Focus moves into the sheet while it is open, and back to where it was when it closes. */
 let opener: HTMLElement | null = null

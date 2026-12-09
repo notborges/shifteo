@@ -5,8 +5,10 @@ import { LOCALES, LOCALE_TAGS, locale, type Locale } from '@/i18n'
 type Load = () => Promise<RouteComponent>
 
 /** Each page once; every language gets its own copy at /pt/…, /es/…. */
-const PAGES: { name: string; path: string; load: Load; file?: string }[] = [
-  { name: 'home', path: '/', load: () => import('@/pages/Home.vue') },
+const HOME: Load = () => import('@/pages/Home.vue')
+const PAGES: { name: string; path: string; load: Load; file?: string; mode?: 'video' }[] = [
+  { name: 'home', path: '/', load: HOME },
+  { name: 'video', path: '/video', load: HOME, mode: 'video' },
   { name: 'licenses', path: '/licenses', load: () => import('@/pages/Licenses.vue'), file: 'Licenses' },
   { name: 'privacy', path: '/privacy', load: () => import('@/pages/Privacy.vue'), file: 'Privacy' },
   { name: 'guides', path: '/guides', load: () => import('@/pages/guides/Guides.vue'), file: 'Guides' },
@@ -29,7 +31,7 @@ for (const code of LOCALES) {
       path: prefix + (page.path === '/' && prefix ? '' : page.path),
       name: code === 'en' ? page.name : `${code}-${page.name}`,
       component: pageIn(code, page.file, page.load),
-      meta: { seoKey: page.name, locale: code }
+      meta: { seoKey: page.name, locale: code, mode: page.mode ?? 'images' }
     })
   }
 }

@@ -75,6 +75,21 @@ export const SHORTCUTS: Shortcut[] = [
   { group: 'Compare', get label() { return t('shortcuts.thisList') }, keys: ['?'], command: 'shortcuts', match: ['?'] }
 ]
 
+/** The video page's keys, for the sheet. Its player handles them itself. */
+export const VIDEO_SHORTCUTS: { group: 'Playback' | 'Trim' | 'Output' | 'Compare'; label: string; keys: string[] }[] = [
+  { group: 'Playback', get label() { return t('shortcuts.playPause') }, keys: ['Space'] },
+  { group: 'Playback', get label() { return t('shortcuts.stepFrame') }, keys: [',', '.'] },
+  { group: 'Playback', get label() { return t('shortcuts.jump') }, keys: ['←', '→'] },
+  { group: 'Playback', get label() { return t('shortcuts.jumpFar') }, keys: ['⇧', '←', '→'] },
+  { group: 'Trim', get label() { return t('video.bar.markIn') }, keys: ['I'] },
+  { group: 'Trim', get label() { return t('video.bar.markOut') }, keys: ['O'] },
+  { group: 'Output', get label() { return t('shortcuts.pickAFormat') }, keys: ['1', '2'] },
+  { group: 'Output', get label() { return t('shortcuts.lowerOrRaiseQuality') }, keys: ['[', ']'] },
+  { group: 'Output', get label() { return t('shortcuts.exportVideo') }, keys: [MOD, 'S'] },
+  { group: 'Compare', get label() { return t('shortcuts.fitOrActualPixels') }, keys: ['Z'] },
+  { group: 'Compare', get label() { return t('shortcuts.thisList') }, keys: ['?'] }
+]
+
 /** The shortcut a key press is for, if any. Alt is never part of one. */
 export function shortcutFor(event: KeyboardEvent): Shortcut | null {
   if (event.altKey) return null

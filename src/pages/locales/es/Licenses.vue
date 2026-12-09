@@ -30,6 +30,12 @@
       La foto de ejemplo, «Symi houses Greece», de Jebulon, se ha cedido al dominio público (CC0) y está
       <a href="https://commons.wikimedia.org/w/index.php?curid=15148239" target="_blank" rel="noreferrer noopener">en Wikimedia Commons</a>.
     </p>
+    <p>
+      El vídeo de ejemplo, «Kühlungsborn Strand lub 2025-02-14», de Lukas Beck, tiene licencia
+      <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer noopener">CC BY 4.0</a> y está
+      <a href="https://commons.wikimedia.org/wiki/File:K%C3%BChlungsborn_Strand_lub_2025-02-14.webm" target="_blank" rel="noreferrer noopener">en Wikimedia Commons</a>.
+      La copia de Shifteo está recortada a seis segundos, escalada a 1080p y recodificada en H.264.
+    </p>
     <p>El texto completo de cada licencia está en el repositorio del proyecto.</p>
   </DocPage>
 </template>
@@ -65,6 +71,13 @@ const groups: { id: string; title: string; items: License[] }[] = [
     items: [
       { name: '@jsquash/resize', description: 'Cambio de tamaño', license: 'Apache-2.0', url: 'https://github.com/jamsinclair/jSquash' },
       { name: '@jsquash/oxipng', description: 'Optimización de PNG sin pérdida', license: 'Apache-2.0', url: 'https://github.com/jamsinclair/jSquash' }
+    ]
+  },
+  {
+    id: 'video',
+    title: 'Vídeo',
+    items: [
+      { name: 'Mediabunny', description: 'Lectura, escritura y conversión de vídeo', license: 'MPL-2.0', url: 'https://github.com/Vanilagy/mediabunny' }
     ]
   },
   {

@@ -7,47 +7,63 @@
     @drop.prevent="onDrop"
   >
     <div class="shell" :class="{ 'shell--empty': empty }">
-      <TopBar class="shell__top" :history="!empty" @shortcuts="showShortcuts = true" />
+      <TopBar class="shell__top" :history="!video && !empty" modes @shortcuts="showShortcuts = true" />
+      <ModeSwitch class="phone-mode" />
 
       <main class="stage">
         <div class="bezel" :style="aspect ? { '--aspect': aspect } : undefined">
           <div class="screen" :class="{ 'screen--empty': empty }">
-            <CompareView v-if="!empty" :cropping="cropping" @crop-done="cropping = false" />
-            <DropIntro v-else @choose="choose" />
+            <template v-if="video">
+              <VideoView v-if="vs.file" @choose="choose" />
+              <DropIntro v-else kind="video" @choose="choose" />
+            </template>
+            <template v-else>
+              <CompareView v-if="!empty" :cropping="cropping" @crop-done="cropping = false" />
+              <DropIntro v-else @choose="choose" />
+            </template>
 
             <Transition name="fade">
               <div v-if="dragging" class="drop" aria-hidden="true">
-                <p>{{ empty ? t('home.dropFirst') : t('home.dropMore') }}</p>
+                <p>{{ dropLabel }}</p>
               </div>
             </Transition>
           </div>
         </div>
 
-        <template v-if="!empty">
+        <VideoBar v-if="video && vs.file" @choose="choose" />
+        <template v-else-if="!video && !empty">
           <ResultLine :cropping="cropping" @crop="cropping = !cropping" />
           <Tray @add="choose" />
         </template>
       </main>
 
       <aside class="controls" :aria-label="t('home.settings')">
-        <FormatKeys />
-        <QualityKnob />
-        <SizeControl />
-        <ShiftPanel class="controls__bottom" />
+        <template v-if="video">
+          <VideoFormat />
+          <VideoQuality />
+          <VideoResolution />
+          <VideoShift class="controls__bottom" />
+        </template>
+        <template v-else>
+          <FormatKeys />
+          <QualityKnob />
+          <SizeControl />
+          <ShiftPanel class="controls__bottom" />
+        </template>
       </aside>
 
       <!-- The top bar has no room for these on a phone. -->
       <SiteLinks class="phone-links" />
     </div>
 
-    <ShortcutsDialog :open="showShortcuts" @close="showShortcuts = false" />
+    <ShortcutsDialog :open="showShortcuts" :video="video" @close="showShortcuts = false" />
 
     <input
       ref="fileInput"
       class="sr-only"
       type="file"
-      multiple
-      :accept="SUPPORTED_INPUT_ACCEPT"
+      :multiple="!video"
+      :accept="video ? VIDEO_ACCEPT : SUPPORTED_INPUT_ACCEPT"
       tabindex="-1"
       aria-hidden="true"
       @change="onPicked"
@@ -56,7 +72,7 @@
 </template>
 
 <script setup lang="ts">
-import { t } from '@/i18n'
+import { href, t } from '@/i18n'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import TopBar from '@/components/TopBar.vue'
 import CompareView from '@/components/CompareView.vue'
@@ -69,22 +85,40 @@ import SizeControl from '@/components/SizeControl.vue'
 import ShiftPanel from '@/components/ShiftPanel.vue'
 import ShortcutsDialog from '@/components/ShortcutsDialog.vue'
 import SiteLinks from '@/components/SiteLinks.vue'
+import ModeSwitch from '@/components/ModeSwitch.vue'
+import VideoView from '@/components/video/VideoView.vue'
+import VideoBar from '@/components/video/VideoBar.vue'
+import VideoFormat from '@/components/video/VideoFormat.vue'
+import VideoQuality from '@/components/video/VideoQuality.vue'
+import VideoResolution from '@/components/video/VideoResolution.vue'
+import VideoShift from '@/components/video/VideoShift.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ALL_FORMATS, PRIMARY_FORMATS } from '@/app/output'
 import { sendCommand, shortcutFor, type Command } from '@/app/commands'
 import { useWorkspace } from '@/app/stores/workspace'
+import { useVideo } from '@/app/stores/video'
+import { useToastStore } from '@/app/stores/toast'
 import { SUPPORTED_INPUT_ACCEPT } from '@/constants/image'
+import { VIDEO_ACCEPT, isVideoFile } from '@/app/video/plan'
 
 const ws = useWorkspace()
+const vs = useVideo()
 const route = useRoute()
 const router = useRouter()
 const fileInput = ref<HTMLInputElement | null>(null)
 const dragging = ref(false)
 const cropping = ref(false)
 const showShortcuts = ref(false)
-const empty = computed(() => !ws.items.length)
+/** The video page: the same device, working on one video instead of images. */
+const video = computed(() => route.meta.mode === 'video')
+const empty = computed(() => (video.value ? !vs.file : !ws.items.length))
+const dropLabel = computed(() => {
+  if (video.value) return vs.file ? t('video.dropReplace') : t('video.drop')
+  return empty.value ? t('home.dropFirst') : t('home.dropMore')
+})
 /** On a phone the screen takes the picture's shape, so a wide photo isn't a strip in a tall box. */
 const aspect = computed(() => {
+  if (video.value) return vs.info ? vs.info.height / vs.info.width : null
   const it = ws.selected
   if (!it?.width || !it.height) return null
   const turned = cropping.value && it.edits.rotation % 180 !== 0
@@ -96,11 +130,31 @@ function choose() {
   fileInput.value?.click()
 }
 
+/**
+ * Files from anywhere (picked, dropped, pasted) go where they belong: a video opens on the video
+ * page, and images join the images, whichever page is in front.
+ */
+function take(files: File[]) {
+  const videos = files.filter(isVideoFile)
+  const images = files.filter(f => !isVideoFile(f))
+  const toast = useToastStore()
+  if (videos.length) {
+    void vs.open(videos[0]!)
+    if (videos.length > 1) toast.success(t('video.oneAtATime'), t('video.oneAtATimeHint', { name: videos[0]!.name }))
+    if (!video.value) void router.push(href('/video'))
+  }
+  if (images.length) {
+    void ws.addFiles(images)
+    if (videos.length) toast.success(t('video.imagesWaiting', { n: images.length }))
+    else if (video.value) void router.push(href('/'))
+  }
+}
+
 function onPicked(event: Event) {
   const input = event.target as HTMLInputElement
   const files = Array.from(input.files ?? [])
   input.value = ''
-  if (files.length) void ws.addFiles(files)
+  if (files.length) take(files)
 }
 
 function hasFiles(event: DragEvent) {
@@ -122,7 +176,7 @@ function onDrop(event: DragEvent) {
   dragDepth = 0
   dragging.value = false
   const files = Array.from(event.dataTransfer?.files ?? [])
-  if (files.length) void ws.addFiles(files)
+  if (files.length) take(files)
 }
 
 function onPaste(event: ClipboardEvent) {
@@ -131,7 +185,7 @@ function onPaste(event: ClipboardEvent) {
   const files = Array.from(event.clipboardData?.files ?? [])
   if (!files.length) return
   event.preventDefault()
-  void ws.addFiles(files)
+  take(files)
 }
 
 function onKey(event: KeyboardEvent) {
@@ -150,6 +204,7 @@ function onKey(event: KeyboardEvent) {
 
 /** Run a shortcut's command. Home runs the ones about the workspace; components run the rest. */
 function run(command: Command, event: KeyboardEvent, target: Element | null): boolean {
+  if (video.value) return runVideo(command, event)
   switch (command) {
     case 'add':
       choose()
@@ -202,12 +257,43 @@ function run(command: Command, event: KeyboardEvent, target: Element | null): bo
   }
 }
 
+/** The video page has its own few: the rest are about images. */
+function runVideo(command: Command, event: KeyboardEvent): boolean {
+  switch (command) {
+    // O sets where the video ends here; it doesn't open files.
+    case 'shortcuts':
+      showShortcuts.value = !showShortcuts.value
+      return true
+    case 'format': {
+      const format = (['mp4', 'webm'] as const)[Number(event.key) - 1]
+      if (format && vs.file) vs.updateSettings({ format })
+      return !!format
+    }
+    case 'quality': {
+      if (!vs.file) return false
+      const q = vs.settings.quality + (event.key === ']' ? 5 : -5)
+      vs.updateSettings({ quality: Math.max(1, Math.min(100, Math.round(q / 5) * 5 || 1)) })
+      return true
+    }
+    case 'download-all':
+      if (!event.repeat && vs.file) sendCommand(command)
+      return true
+    case 'zoom':
+      if (!vs.file) return false
+      sendCommand(command)
+      return true
+    default:
+      return false
+  }
+}
+
 watch(() => ws.selected?.id, () => {
   cropping.value = false
 })
 
 /* A guide's button opens the converter set up for it: /?to=jpeg, /?to=webp&mode=lossless. */
 function applyPreset() {
+  if (video.value) return
   const { to, mode } = route.query
   const format = ALL_FORMATS.find(f => f.id === to)?.id
   if (!format) return
@@ -299,7 +385,8 @@ onBeforeUnmount(() => {
   margin-top: auto;
 }
 
-.phone-links {
+.phone-links,
+.phone-mode {
   display: none;
 }
 
@@ -355,6 +442,11 @@ onBeforeUnmount(() => {
     padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
     background: var(--body);
     box-shadow: 0 -1px 0 var(--line);
+  }
+
+  .phone-mode {
+    display: grid;
+    margin-bottom: 16px;
   }
 
   .phone-links {

@@ -38,7 +38,15 @@ const PATHS = {
   keyboard: '<rect x="2.5" y="5" width="15" height="10" rx="2"/><path d="M6 8.5h.01M9 8.5h.01M12 8.5h.01M15 8.5h-.99M7 12h6"/>',
   'check-small': '<path d="m5.5 10.5 3 3 6-7"/>',
   swap: '<path d="M3.5 7.5h13l-3-3M16.5 12.5h-13l3 3"/>',
-  copy: '<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M13 4.5a1.5 1.5 0 0 0-1.5-1.5h-7A1.5 1.5 0 0 0 3 4.5v7A1.5 1.5 0 0 0 4.5 13"/>'
+  copy: '<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M13 4.5a1.5 1.5 0 0 0-1.5-1.5h-7A1.5 1.5 0 0 0 3 4.5v7A1.5 1.5 0 0 0 4.5 13"/>',
+  image: '<rect x="2.5" y="4" width="15" height="12" rx="2"/><circle cx="7" cy="8.5" r="1.25"/><path d="m3 14.5 4.25-4 3 2.75 2.5-2.25 4.25 3.75"/>',
+  film: '<rect x="2.5" y="4" width="15" height="12" rx="2"/><path d="M6 4v12M14 4v12M2.5 8h3.5M2.5 12h3.5M14 8h3.5M14 12h3.5"/>',
+  play: '<path d="M6.5 4.6v10.8a.6.6 0 0 0 .9.5l8.6-5.4a.6.6 0 0 0 0-1L7.4 4.1a.6.6 0 0 0-.9.5z" fill="currentColor"/>',
+  pause: '<rect x="5.5" y="4.5" width="3" height="11" rx=".75" fill="currentColor" stroke="none"/><rect x="11.5" y="4.5" width="3" height="11" rx=".75" fill="currentColor" stroke="none"/>',
+  'mark-in': '<path d="M8.5 3.5h-3v13h3"/><path d="M11 10h5.5"/><path d="m13.5 7.5-2.5 2.5 2.5 2.5"/>',
+  'mark-out': '<path d="M11.5 3.5h3v13h-3"/><path d="M9 10H3.5"/><path d="m6.5 7.5 2.5 2.5-2.5 2.5"/>',
+  speaker: '<path d="M3.5 8v4h3l4 3.5v-11l-4 3.5z"/><path d="M13.5 7.5a3.5 3.5 0 0 1 0 5M15.75 5.25a6.5 6.5 0 0 1 0 9.5"/>',
+  'speaker-off': '<path d="M3.5 8v4h3l4 3.5v-11l-4 3.5z"/><path d="m13.5 8 4 4M17.5 8l-4 4"/>'
 } as const
 
 export type IconName = keyof typeof PATHS

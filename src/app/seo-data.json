@@ -60,6 +60,7 @@
               "Convert to WebP, AVIF, JPEG, PNG, JPEG XL, TIFF, BMP and ICO",
               "Open HEIC, SVG and all of the formats above",
               "Resize, crop, rotate and adjust images",
+              "Compress, trim and convert videos to MP4 or WebM",
               "Compare the result with the original before saving",
               "Download a batch as a ZIP",
               "Works offline once loaded"
@@ -68,6 +69,22 @@
         ]
       }
     ]
+  },
+  {
+    "name": "video",
+    "path": "/video",
+    "title": "Shifteo: free video compressor and converter, no uploads",
+    "description": "Compress and convert videos to MP4 or WebM, trim them, and compare a frame with the original before you save. Free, open source, and nothing is uploaded.",
+    "i18n": {
+      "pt": {
+        "title": "Shifteo: comprimir e converter vídeos grátis, sem enviar",
+        "description": "Comprima e converta vídeos em MP4 ou WebM, corte o trecho que quiser e compare um quadro com o original antes de salvar. Grátis, de código aberto e sem enviar arquivos."
+      },
+      "es": {
+        "title": "Shifteo: comprimir y convertir vídeos gratis, sin subirlos",
+        "description": "Comprime y convierte vídeos a MP4 o WebM, recórtalos y compara un fotograma con el original antes de guardar. Gratis, de código abierto y sin subir archivos."
+      }
+    }
   },
   {
     "name": "privacy",

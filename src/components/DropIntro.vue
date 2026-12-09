@@ -1,29 +1,23 @@
 <template>
   <section class="intro" aria-labelledby="intro-title">
     <div class="intro__copy">
-      <h1 id="intro-title" class="intro__title">{{ t('intro.title') }}</h1>
-      <p class="intro__lede">{{ t('intro.lede') }}</p>
+      <h1 id="intro-title" class="intro__title">{{ copy.title }}</h1>
+      <p class="intro__lede">{{ copy.lede }}</p>
 
       <div class="intro__actions">
-        <button class="primary" type="button" @click="emit('choose')">
+        <button class="primary" type="button" :disabled="video && !videoSupported" @click="emit('choose')">
           <Icon name="plus" />
-          {{ t('intro.choose') }}
+          {{ copy.choose }}
         </button>
-        <span class="intro__or">{{ t('intro.or') }} <kbd>{{ pasteKey }}</kbd></span>
+        <span v-if="video" class="intro__or">{{ t('video.intro.or') }}</span>
+        <span v-else class="intro__or">{{ t('intro.or') }} <kbd>{{ pasteKey }}</kbd></span>
       </div>
+      <p v-if="video && !videoSupported" class="intro__warn" role="note">{{ t('video.intro.unsupported') }}</p>
 
       <dl class="facts">
-        <div class="facts__row">
-          <dt>{{ t('intro.opens') }}</dt>
-          <dd>{{ t('intro.opensList') }}</dd>
-        </div>
-        <div class="facts__row">
-          <dt>{{ t('intro.limits') }}</dt>
-          <dd>{{ t('intro.limitsText') }}</dd>
-        </div>
-        <div class="facts__row">
-          <dt>{{ t('intro.uploads') }}</dt>
-          <dd>{{ t('intro.uploadsText') }}</dd>
+        <div v-for="f in copy.facts" :key="f.term" class="facts__row">
+          <dt>{{ f.term }}</dt>
+          <dd>{{ f.text }}</dd>
         </div>
         <div class="facts__row">
           <dt>{{ t('intro.price') }}</dt>
@@ -34,11 +28,12 @@
 
     <!-- The sample, shown the way the workspace will show it: original on the left, the result on the right. -->
     <figure class="sample">
-      <button class="sample__open" type="button" :disabled="loading" @click="trySample">
+      <button class="sample__open" type="button" :disabled="loading || (video && !videoSupported)" @click="trySample">
         <img
+          :key="sample.poster"
           class="sample__img"
-          src="/samples/symi-houses-intro.webp"
-          :alt="t('intro.sampleAlt')"
+          :src="sample.poster"
+          :alt="sample.alt"
           width="1227"
           height="1534"
           decoding="async"
@@ -46,43 +41,100 @@
         <span class="sample__line" aria-hidden="true" />
         <span class="glass tag tag--left">
           <span class="tag__title">{{ t('compare.original') }}</span>
-          <span class="tag__meta num">JPEG · {{ formatBytes(3_130_000) }}</span>
+          <span class="tag__meta num">{{ sample.before }}</span>
         </span>
         <span class="glass tag tag--right">
-          <span class="tag__title">WebP</span>
-          <span class="tag__meta num">{{ formatBytes(657_000) }} · {{ t('change.smaller', { n: 79 }) }}</span>
+          <span class="tag__title">{{ sample.format }}</span>
+          <span class="tag__meta num">{{ sample.after }}</span>
         </span>
-        <span class="sample__call">{{ loading ? t('intro.opening') : t('intro.try') }}</span>
+        <span class="sample__call">{{ loading ? t('intro.opening') : sample.call }}</span>
       </button>
-      <figcaption class="sample__credit">{{ t('intro.credit') }}</figcaption>
+      <figcaption class="sample__credit">{{ sample.credit }}</figcaption>
     </figure>
   </section>
 </template>
 
 <script setup lang="ts">
 import { t } from '@/i18n'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import Icon from './Icon.vue'
 import { chord } from '@/app/commands'
 import { formatBytes } from '@/app/output'
 import { SOURCE_REPOSITORY_URL } from '@/constants/site'
 import { useWorkspace } from '@/app/stores/workspace'
+import { useVideo } from '@/app/stores/video'
 import { useToastStore } from '@/app/stores/toast'
 
+/* The empty screen: what Shifteo does, and a sample to try it on. Images and video each have their own. */
+
+const props = withDefaults(defineProps<{ kind?: 'images' | 'video' }>(), { kind: 'images' })
 const emit = defineEmits<{ (e: 'choose'): void }>()
 const ws = useWorkspace()
+const vs = useVideo()
 const loading = ref(false)
 const pasteKey = chord('V')
+const video = computed(() => props.kind === 'video')
+
+/** Making video needs WebCodecs; Firefox on Android doesn't have it. */
+const videoSupported = typeof window === 'undefined' || 'VideoEncoder' in window
+
+const copy = computed(() => video.value
+  ? {
+      title: t('video.intro.title'),
+      lede: t('video.intro.lede'),
+      choose: t('video.intro.choose'),
+      facts: [
+        { term: t('video.intro.opens'), text: t('video.intro.opensList') },
+        { term: t('video.intro.saves'), text: t('video.intro.savesList') },
+        { term: t('video.intro.uploads'), text: t('video.intro.uploadsText') }
+      ]
+    }
+  : {
+      title: t('intro.title'),
+      lede: t('intro.lede'),
+      choose: t('intro.choose'),
+      facts: [
+        { term: t('intro.opens'), text: t('intro.opensList') },
+        { term: t('intro.limits'), text: t('intro.limitsText') },
+        { term: t('intro.uploads'), text: t('intro.uploadsText') }
+      ]
+    })
+
+/* Each sample's numbers are what Shifteo makes of it with the settings it starts with. */
+const VIDEO_SAMPLE = { before: 9_224_366, after: 3_790_000 }
+
+const sample = computed(() => video.value
+  ? {
+      poster: '/samples/kuehlungsborn-beach-intro.webp',
+      alt: t('video.intro.sampleAlt'),
+      before: `MOV · ${formatBytes(VIDEO_SAMPLE.before)}`,
+      format: 'MP4',
+      after: `${formatBytes(VIDEO_SAMPLE.after)} · ${t('change.smaller', { n: Math.round((1 - VIDEO_SAMPLE.after / VIDEO_SAMPLE.before) * 100) })}`,
+      call: t('video.intro.try'),
+      credit: t('video.intro.credit')
+    }
+  : {
+      poster: '/samples/symi-houses-intro.webp',
+      alt: t('intro.sampleAlt'),
+      before: `JPEG · ${formatBytes(3_130_000)}`,
+      format: 'WebP',
+      after: `${formatBytes(657_000)} · ${t('change.smaller', { n: 79 })}`,
+      call: t('intro.try'),
+      credit: t('intro.credit')
+    })
+
 
 async function trySample() {
   loading.value = true
   try {
-    const res = await fetch('/samples/symi-houses.jpg')
+    const name = video.value ? 'kuehlungsborn-beach.mov' : 'symi-houses.jpg'
+    const res = await fetch(`/samples/${name}`)
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const blob = await res.blob()
-    await ws.addFiles([new File([blob], 'symi-houses.jpg', { type: 'image/jpeg' })])
+    if (video.value) await vs.open(new File([blob], name, { type: 'video/quicktime' }))
+    else await ws.addFiles([new File([blob], name, { type: 'image/jpeg' })])
   } catch {
-    useToastStore().error(t('intro.sampleFailed'), t('intro.sampleFailedHint'))
+    useToastStore().error(video.value ? t('video.intro.sampleFailed') : t('intro.sampleFailed'), t('intro.sampleFailedHint'))
   } finally {
     loading.value = false
   }
@@ -133,34 +185,21 @@ async function trySample() {
   margin-top: 32px;
 }
 
-.primary {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 46px;
-  padding: 0 20px 0 15px;
-  border-radius: 10px;
-  font-size: 15px;
-  font-weight: 600;
-  color: #161716;
-  background: #e9e9e3;
-  box-shadow: inset 0 1px 0 #fff, 0 2px 0 #9d9e97;
-  transition: transform 80ms var(--ease), box-shadow 80ms var(--ease);
-}
-
-.primary svg {
-  width: 18px;
-  height: 18px;
-}
-
-.primary:active {
-  transform: translateY(2px);
-  box-shadow: inset 0 1px 0 #fff, 0 0 0 #9d9e97;
-}
-
 .intro__or {
   font-size: 13px;
   color: var(--screen-ink-2);
+}
+
+.intro__warn {
+  max-width: 27em;
+  margin-top: 14px;
+  font-size: 13.5px;
+  color: #ffc46b;
+}
+
+.primary:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 /* Dropping and pasting are for computers. */

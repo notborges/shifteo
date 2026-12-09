@@ -22,6 +22,27 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://shifteo.mosi.sh/"/>
   </url>
   <url>
+    <loc>https://shifteo.mosi.sh/video</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shifteo.mosi.sh/video"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://shifteo.mosi.sh/pt/video"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://shifteo.mosi.sh/es/video"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shifteo.mosi.sh/video"/>
+  </url>
+  <url>
+    <loc>https://shifteo.mosi.sh/pt/video</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shifteo.mosi.sh/video"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://shifteo.mosi.sh/pt/video"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://shifteo.mosi.sh/es/video"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shifteo.mosi.sh/video"/>
+  </url>
+  <url>
+    <loc>https://shifteo.mosi.sh/es/video</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shifteo.mosi.sh/video"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://shifteo.mosi.sh/pt/video"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://shifteo.mosi.sh/es/video"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shifteo.mosi.sh/video"/>
+  </url>
+  <url>
     <loc>https://shifteo.mosi.sh/privacy</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://shifteo.mosi.sh/privacy"/>
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://shifteo.mosi.sh/pt/privacy"/>

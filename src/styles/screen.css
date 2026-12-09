@@ -172,3 +172,29 @@
     bottom: 8px;
   }
 }
+
+/* The light key on the screen: the one thing to press on an empty or stopped screen. */
+.primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 20px 0 15px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #161716;
+  background: #e9e9e3;
+  box-shadow: inset 0 1px 0 #fff, 0 2px 0 #9d9e97;
+  transition: transform 80ms var(--ease), box-shadow 80ms var(--ease);
+}
+
+.primary svg {
+  width: 18px;
+  height: 18px;
+}
+
+.primary:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 #9d9e97;
+}
