@@ -435,9 +435,7 @@ const es: Messages = {
     },
     from: 'De {format}',
     drop: 'Suelta para abrir el vídeo',
-    dropReplace: 'Suelta para abrir este vídeo en su lugar',
-    oneAtATime: 'Un vídeo a la vez',
-    oneAtATimeHint: 'Se abrió {name}.',
+    dropMore: 'Suelta para añadir estos vídeos',
     imagesWaiting: {
       one: 'La imagen está en Imágenes',
       other: 'Las {n} imágenes están en Imágenes',
@@ -462,6 +460,7 @@ const es: Messages = {
       targetNote: 'Unos {rate} para la imagen.',
       tooSmall: 'Demasiado pequeño para esta duración. Recórtalo o baja la resolución.',
       roomy: 'Cabe de sobra: queda cerca del original.',
+      eachNote: 'Cada vídeo queda por debajo, a unos {rate}.',
     },
     resolution: {
       title: 'Resolución',
@@ -475,6 +474,7 @@ const es: Messages = {
       copyNote: 'Se mantiene el tamaño original cuando la imagen se copia.',
       tooBig: 'Demasiado grande para el codificador {format} de este dispositivo',
       capped: 'Reducido: este dispositivo no crea {format} a {from}.',
+      cappedFailed: 'Reducido: el codificador se detuvo a {from} en este vídeo.',
     },
     sound: {
       title: 'Sonido',
@@ -511,6 +511,13 @@ const es: Messages = {
       saved: 'Guardado',
       tryAt: 'Probar a {size}',
       tryAtSub: 'El codificador se detuvo a {size}',
+      exportN: 'Exportar {n} vídeos',
+      exportingOf: 'Exportando {i} de {n}… {pct}%',
+      downloadAll: 'Descargar todo',
+      shareAll: 'Guardar o compartir todo',
+      allSub: '{n} vídeos · {size}',
+      clips: '{n} vídeos · {length}',
+      zipName: 'shifteo-videos.zip',
     },
     bar: {
       play: 'Reproducir',
@@ -527,6 +534,9 @@ const es: Messages = {
       tools: 'Recorte y archivo',
       markIn: 'Empezar aquí',
       markOut: 'Terminar aquí',
+      add: 'Añadir vídeos',
+      addHint: 'Comparten estos ajustes; cada uno conserva su recorte',
+      remove: 'Quitar este vídeo',
     },
     view: {
       label: 'Comparar el original y la exportación',
@@ -539,6 +549,14 @@ const es: Messages = {
       opening: 'Abriendo {name}…',
       hint: 'Arrastra sobre el fotograma para comparar · espacio reproduce',
       hdr: 'Vídeo HDR. Los colores pueden verse más apagados en la exportación.',
+    },
+    tray: {
+      label: 'Vídeos',
+      waiting: 'En cola',
+      opening: 'Abriendo…',
+      cantOpen: 'No se abre',
+      failed: 'Falló',
+      again: 'Cambió',
     },
     errors: {
       unreadable: 'Este archivo no es un vídeo que Shifteo pueda leer.',
@@ -562,6 +580,7 @@ const es: Messages = {
       toImages: 'Ir a Imágenes',
       copyOnlyTitle: 'Aquí solo se puede copiar',
       copyOnly: 'Este dispositivo no codifica vídeo, así que la imagen solo puede copiarse a un archivo nuevo, tal cual.',
+      someFailed: 'No se pudieron exportar {n} de {total} vídeos',
     },
     noSound: 'Guardado sin sonido',
     noSoundHint: 'Este navegador no pudo crear el sonido para este formato.',

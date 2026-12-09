@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { markRaw } from 'vue'
 import { imageWorkerPool } from '@/workers/workerPool'
 import { inferOriginalImageFormat, isFormatSupported } from '@/utils/format'
-import { downloadAsZip, downloadFile, generateFileId } from '@/utils/file'
+import { downloadAsZip, downloadFile, generateFileId, uniqueName } from '@/utils/file'
 import { clearAllTempFiles, removeQueueJob, restoreQueueJobs, storeQueueJob } from '@/utils/idb'
 import type { ImageEdits, OutputSettings, WorkItem } from '@/app/types'
 import { buildConvertOpts, defaultEdits, normalizeSettings, outputFilename } from '@/app/output'
@@ -28,22 +28,6 @@ function revokeItem(item: WorkItem) {
   forgetBitmap(item.previewUrl)
   releaseResult(item.result)
   forgetItem(item.id)
-}
-
-/** `name`, or `name-2`, `name-3`… so every file in a zip keeps its own name. */
-function uniqueName(name: string, used: Set<string>): string {
-  if (!used.has(name)) {
-    used.add(name)
-    return name
-  }
-  const dot = name.lastIndexOf('.')
-  const base = dot > 0 ? name.slice(0, dot) : name
-  const ext = dot > 0 ? name.slice(dot) : ''
-  let n = 2
-  while (used.has(`${base}-${n}${ext}`)) n++
-  const next = `${base}-${n}${ext}`
-  used.add(next)
-  return next
 }
 
 interface WorkspaceState {

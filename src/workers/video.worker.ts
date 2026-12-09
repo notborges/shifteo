@@ -23,11 +23,11 @@ import { RESOLUTIONS, VIDEO_FORMATS, bitrateFor, codecOf, outputSize, type Audio
 import type { VideoErrorCode, VideoRequest, VideoResponse } from './video.types'
 
 /*
- * Video runs here, off the page, with Mediabunny reading the file in pieces and the browser's own
- * encoders (WebCodecs) doing the work, on the graphics chip where there is one. One file is open at
- * a time. A preview encodes a second around the paused frame with the real settings; an export
- * writes the whole file to the browser's private storage on disk, so a big result never has to fit
- * in memory.
+ * Video runs here, off the page, with Mediabunny reading each file in pieces and the browser's own
+ * encoders (WebCodecs) doing the work, on the graphics chip where there is one. Several clips can be
+ * open; each request names the clip it's about. A preview encodes a second around the paused frame
+ * with the real settings; an export writes the whole file to the browser's private storage on disk,
+ * so a big result never has to fit in memory.
  */
 
 class Failure extends Error {
@@ -36,12 +36,19 @@ class Failure extends Error {
   }
 }
 
-let input: Input | null = null
-let sink: CanvasSink | null = null
-let track: Awaited<ReturnType<Input['getPrimaryVideoTrack']>> = null
-let duration = 0
-/** What `open` found, for asking the encoders about this video's sizes. */
-let opened: VideoInfo | null = null
+type Track = NonNullable<Awaited<ReturnType<Input['getPrimaryVideoTrack']>>>
+
+interface Clip {
+  input: Input
+  track: Track
+  info: VideoInfo
+  /** The file its last export went to, in the private storage */
+  exportName: string | null
+}
+
+const clips = new Map<string, Clip>()
+/** Frames for the screen come from one clip at a time: a sink holds full-size canvases. */
+let sink: { clip: string; sink: CanvasSink } | null = null
 /** Running conversions by request id, so they can be cancelled. */
 const running = new Map<number, Conversion>()
 let previewId: number | null = null
@@ -49,88 +56,111 @@ let previewId: number | null = null
 /** Frames for the screen are drawn no bigger than this on their long side. */
 const FRAME_LONG_SIDE = 2560
 const EXPORT_PREFIX = 'shifteo-export-'
-/** The file this worker's last export went to, in the browser's private storage. */
-let exportName: string | null = null
 
-/**
- * Remove finished exports from the private storage: this worker's own when it's done with it, and
- * any a closed tab left behind more than an hour ago. Nothing is kept there for long.
- */
-async function clearExports(own = true) {
+function clipOf(id: string): Clip {
+  const clip = clips.get(id)
+  if (!clip) throw new Failure('unreadable', 'clip not open')
+  return clip
+}
+
+async function storage() {
+  return navigator.storage.getDirectory()
+}
+
+/** Remove one export from the private storage. */
+async function removeExport(name: string | null) {
+  if (!name) return
   try {
-    const root = await navigator.storage.getDirectory()
+    await (await storage()).removeEntry(name)
+  } catch {
+    // Already gone, or no private storage here.
+  }
+}
+
+/** Exports a closed tab left behind more than an hour ago. Nothing is kept there for long. */
+async function clearStale() {
+  try {
+    const root = await storage()
     const stale = Date.now() - 60 * 60 * 1000
     for await (const key of (root as unknown as { keys(): AsyncIterable<string> }).keys()) {
       if (!key.startsWith(EXPORT_PREFIX)) continue
       const made = Number(key.slice(EXPORT_PREFIX.length).split('-')[0])
-      if ((own && key === exportName) || !(made > stale)) await root.removeEntry(key).catch(() => undefined)
+      if (!(made > stale)) await root.removeEntry(key).catch(() => undefined)
     }
-    if (own) exportName = null
   } catch {
     // No private storage here: exports were kept in memory.
   }
 }
 
-void clearExports(false)
+void clearStale()
 
 function reply(message: VideoResponse, transfer: Transferable[] = []) {
   self.postMessage(message, { transfer })
 }
 
-async function open(file: File): Promise<VideoInfo> {
-  close()
-  const next = new Input({ source: new BlobSource(file), formats: ALL_FORMATS })
-  input = next
-  if (!(await next.canRead())) throw new Failure('unreadable')
-  const video = await next.getPrimaryVideoTrack()
-  if (!video) throw new Failure('no-video')
-  track = video
+async function open(id: string, file: File): Promise<VideoInfo> {
+  close(id)
+  const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS })
+  try {
+    if (!(await input.canRead())) throw new Failure('unreadable')
+    const video = await input.getPrimaryVideoTrack()
+    if (!video) throw new Failure('no-video')
 
-  const [width, height, codec, canDecode, hdr, format, fileDuration] = await Promise.all([
-    video.getDisplayWidth(),
-    video.getDisplayHeight(),
-    video.getCodec(),
-    video.canDecode(),
-    video.hasHighDynamicRange().catch(() => false),
-    next.getFormat(),
-    next.computeDuration()
-  ])
-  duration = fileDuration
-  const stats = await video.computePacketStats(120)
-  const bitrate = (await video.getAverageBitrate().catch(() => null)) ?? (await video.computePacketStats(600)).averageBitrate
-
-  const audioTrack = await next.getPrimaryAudioTrack()
-  let audio: AudioInfo | null = null
-  if (audioTrack) {
-    const [aCodec, channels, sampleRate, aDecode] = await Promise.all([
-      audioTrack.getCodec(),
-      audioTrack.getNumberOfChannels(),
-      audioTrack.getSampleRate(),
-      audioTrack.canDecode()
+    const [width, height, codec, canDecode, hdr, format, duration] = await Promise.all([
+      video.getDisplayWidth(),
+      video.getDisplayHeight(),
+      video.getCodec(),
+      video.canDecode(),
+      video.hasHighDynamicRange().catch(() => false),
+      input.getFormat(),
+      input.computeDuration()
     ])
-    const aBitrate = (await audioTrack.getAverageBitrate().catch(() => null)) ?? (await audioTrack.computePacketStats(400)).averageBitrate
-    audio = { codec: aCodec, channels, sampleRate, bitrate: aBitrate || null, canDecode: aDecode }
-  }
+    const stats = await video.computePacketStats(120)
+    const bitrate = (await video.getAverageBitrate().catch(() => null)) ?? (await video.computePacketStats(600)).averageBitrate
 
-  if (canDecode) {
-    const long = Math.max(width, height)
-    const k = Math.min(1, FRAME_LONG_SIDE / long)
-    sink = new CanvasSink(video, { width: Math.round(width * k), height: Math.round(height * k), fit: 'fill', poolSize: 2 })
-  }
+    const audioTrack = await input.getPrimaryAudioTrack()
+    let audio: AudioInfo | null = null
+    if (audioTrack) {
+      const [aCodec, channels, sampleRate, aDecode] = await Promise.all([
+        audioTrack.getCodec(),
+        audioTrack.getNumberOfChannels(),
+        audioTrack.getSampleRate(),
+        audioTrack.canDecode()
+      ])
+      const aBitrate = (await audioTrack.getAverageBitrate().catch(() => null)) ?? (await audioTrack.computePacketStats(400)).averageBitrate
+      audio = { codec: aCodec, channels, sampleRate, bitrate: aBitrate || null, canDecode: aDecode }
+    }
 
-  opened = {
-    duration,
-    width,
-    height,
-    codec,
-    canDecode,
-    fps: Math.round((stats.averagePacketRate || 30) * 100) / 100,
-    hdr,
-    videoBitrate: bitrate || null,
-    audio,
-    container: format.name
+    const info: VideoInfo = {
+      duration,
+      width,
+      height,
+      codec,
+      canDecode,
+      fps: Math.round((stats.averagePacketRate || 30) * 100) / 100,
+      hdr,
+      videoBitrate: bitrate || null,
+      audio,
+      container: format.name
+    }
+    clips.set(id, { input, track: video, info, exportName: null })
+    return info
+  } catch (error) {
+    input.dispose()
+    throw error
   }
-  return opened
+}
+
+/** The full-size frame source for a clip, made when it's first needed; the last clip's goes. */
+function sinkFor(id: string): CanvasSink {
+  const clip = clipOf(id)
+  if (!clip.info.canDecode) throw new Failure('cant-decode')
+  if (sink?.clip !== id) {
+    const { width, height } = clip.info
+    const k = Math.min(1, FRAME_LONG_SIDE / Math.max(width, height))
+    sink = { clip: id, sink: new CanvasSink(clip.track, { width: Math.round(width * k), height: Math.round(height * k), fit: 'fill', poolSize: 2 }) }
+  }
+  return sink.sink
 }
 
 /** Ask the encoders, without encoding anything, whether they can make a size. Never throws. */
@@ -145,10 +175,11 @@ async function encodes(format: VideoFormat, size: { width: number; height: numbe
 }
 
 /**
- * What this device can make: for the open video, each format at each resolution; with nothing
- * open, each format at 1080p, which is enough to know whether it's there at all.
+ * What this device can make: for a clip, each format at each resolution; with none named, each
+ * format at 1080p, which is enough to know whether it's there at all.
  */
-async function support(): Promise<Support> {
+async function support(id?: string): Promise<Support> {
+  const opened = id ? clipOf(id).info : null
   const info = opened ?? { width: 1920, height: 1080, fps: 30 }
   const sizes: Resolution[] = opened ? RESOLUTIONS : ['original']
   const video = Object.fromEntries(await Promise.all(VIDEO_FORMATS.map(async (format) => {
@@ -159,15 +190,20 @@ async function support(): Promise<Support> {
   return { video, audio: { aac: !!aac, opus: !!opus } }
 }
 
-function close() {
-  void clearExports()
-  for (const conversion of running.values()) void conversion.cancel()
-  running.clear()
-  sink = null
-  track = null
-  opened = null
-  input?.dispose()
-  input = null
+/** Let go of a clip, and of its export; with none named, of every clip. */
+function close(id?: string) {
+  for (const key of id ? [id] : [...clips.keys()]) {
+    const clip = clips.get(key)
+    if (!clip) continue
+    void removeExport(clip.exportName)
+    clip.input.dispose()
+    clips.delete(key)
+    if (sink?.clip === key) sink = null
+  }
+  if (!id) {
+    for (const conversion of running.values()) void conversion.cancel()
+    running.clear()
+  }
 }
 
 async function bitmapOf(canvas: HTMLCanvasElement | OffscreenCanvas): Promise<ImageBitmap> {
@@ -175,17 +211,17 @@ async function bitmapOf(canvas: HTMLCanvasElement | OffscreenCanvas): Promise<Im
 }
 
 /** The original's frame at a time, for browsers that can't play the file themselves. */
-async function frameAt(time: number): Promise<ImageBitmap | null> {
-  if (!sink) throw new Failure('cant-decode')
-  const wrapped = await sink.getCanvas(Math.max(0, time))
+async function frameAt(id: string, time: number): Promise<ImageBitmap | null> {
+  const wrapped = await sinkFor(id).getCanvas(Math.max(0, time))
   return wrapped ? bitmapOf(wrapped.canvas) : null
 }
 
-/** Small frames spread across the whole video, for the timeline. */
-async function strip(count: number, height: number): Promise<ImageBitmap[]> {
-  if (!track || !sink) throw new Failure('cant-decode')
-  const [w, h] = await Promise.all([track.getDisplayWidth(), track.getDisplayHeight()])
-  const small = new CanvasSink(track, { width: Math.max(2, Math.round((w / h) * height)), height, fit: 'fill', poolSize: 0 })
+/** Small frames spread across the whole video, for the timeline and the tray. */
+async function strip(id: string, count: number, height: number): Promise<ImageBitmap[]> {
+  const clip = clipOf(id)
+  if (!clip.info.canDecode) throw new Failure('cant-decode')
+  const { width: w, height: h, duration } = clip.info
+  const small = new CanvasSink(clip.track, { width: Math.max(2, Math.round((w / h) * height)), height, fit: 'fill', poolSize: 0 })
   const times = Array.from({ length: count }, (_, i) => (duration * (i + 0.5)) / count)
   const frames: ImageBitmap[] = []
   for await (const wrapped of small.canvasesAtTimestamps(times)) {
@@ -219,15 +255,14 @@ function audioOptions(plan: EncodePlan): ConversionAudioOptions {
   return { codec: plan.audioCodec, quality: new Quality({ bitrate: plan.audioBitrate }), forceTranscode: true }
 }
 
-function trimOf(plan: EncodePlan) {
+function trimOf(plan: EncodePlan, duration: number) {
   const whole = plan.trim.start <= 0.001 && plan.trim.end >= duration - 0.001
   return whole ? undefined : { start: plan.trim.start, end: plan.trim.end }
 }
 
-async function convert(id: number, output: Output, plan: EncodePlan, options: { trim?: { start: number; end: number }; audio: ConversionAudioOptions; progress?: boolean }) {
-  if (!input) throw new Failure('unreadable')
+async function convert(id: number, clip: Clip, output: Output, plan: EncodePlan, options: { trim?: { start: number; end: number }; audio: ConversionAudioOptions; progress?: boolean }) {
   const conversion = await Conversion.init({
-    input,
+    input: clip.input,
     output,
     tracks: 'primary',
     video: videoOptions(plan),
@@ -263,15 +298,16 @@ async function convert(id: number, output: Output, plan: EncodePlan, options: { 
  * The paused frame as the export would make it: a second before it is encoded too, so the
  * encoder has settled into its rate the way it will have in the real file.
  */
-async function preview(id: number, time: number, plan: EncodePlan) {
+async function preview(id: number, clipId: string, time: number, plan: EncodePlan) {
   if (previewId !== null) await running.get(previewId)?.cancel()
   previewId = id
+  const clip = clipOf(clipId)
   const lead = 1
   const start = Math.max(0, time - lead)
-  const end = Math.min(duration, Math.max(time + 0.1, start + 0.2))
+  const end = Math.min(clip.info.duration, Math.max(time + 0.1, start + 0.2))
   const target = new BufferTarget()
   const output = new Output({ format: outputFormat(plan), target })
-  await convert(id, output, plan, { trim: { start, end }, audio: { discard: true } })
+  await convert(id, clip, output, plan, { trim: { start, end }, audio: { discard: true } })
   if (!target.buffer) throw new Failure('failed')
 
   const made = new Input({ source: new BufferSource(target.buffer), formats: ALL_FORMATS })
@@ -289,13 +325,13 @@ async function preview(id: number, time: number, plan: EncodePlan) {
 }
 
 /** A file in the browser's private storage, written in place as the muxer goes. */
-async function diskTarget(name: string): Promise<{ target: Target; finish: () => Promise<File> } | null> {
+async function diskTarget(clip: Clip, name: string): Promise<{ target: Target; finish: () => Promise<File> } | null> {
   try {
-    const root = await navigator.storage.getDirectory()
-    // One export at a time is kept; the last one goes when a new one starts.
-    await clearExports()
-    exportName = `${EXPORT_PREFIX}${Date.now()}-${name}`
-    const handle = await root.getFileHandle(exportName, { create: true })
+    const root = await storage()
+    // One export per clip is kept; its last one goes when a new one starts.
+    await removeExport(clip.exportName)
+    clip.exportName = `${EXPORT_PREFIX}${Date.now()}-${crypto.randomUUID().slice(0, 8)}-${name}`
+    const handle = await root.getFileHandle(clip.exportName, { create: true })
     const access = await handle.createSyncAccessHandle()
     const writable = new WritableStream<StreamTargetChunk>({
       write(chunk) {
@@ -322,12 +358,13 @@ async function diskTarget(name: string): Promise<{ target: Target; finish: () =>
   }
 }
 
-async function exportFile(id: number, plan: EncodePlan, name: string) {
+async function exportFile(id: number, clipId: string, plan: EncodePlan, name: string) {
+  const clip = clipOf(clipId)
   const mime = plan.container === 'webm' ? 'video/webm' : 'video/mp4'
-  const disk = await diskTarget(name)
+  const disk = await diskTarget(clip, name)
   const memory = disk ? null : new BufferTarget()
   const output = new Output({ format: outputFormat(plan), target: disk?.target ?? memory! })
-  const conversion = await convert(id, output, plan, { trim: trimOf(plan), audio: audioOptions(plan), progress: true })
+  const conversion = await convert(id, clip, output, plan, { trim: trimOf(plan, clip.info.duration), audio: audioOptions(plan), progress: true })
   const droppedAudio = plan.audio !== 'drop' && !conversion.utilizedTracks.some(t => t.type === 'audio')
   const made = disk ? await disk.finish() : new File([memory!.buffer!], name)
   return { file: new File([made], name, { type: mime }), droppedAudio }
@@ -346,28 +383,28 @@ self.onmessage = async (event: MessageEvent<VideoRequest>) => {
   try {
     switch (request.type) {
       case 'open':
-        reply({ id, ok: true, value: await open(request.file) })
+        reply({ id, ok: true, value: await open(request.clip, request.file) })
         break
       case 'support':
-        reply({ id, ok: true, value: await support() })
+        reply({ id, ok: true, value: await support(request.clip) })
         break
       case 'frame': {
-        const frame = await frameAt(request.time)
+        const frame = await frameAt(request.clip, request.time)
         reply({ id, ok: true, value: frame }, frame ? [frame] : [])
         break
       }
       case 'strip': {
-        const frames = await strip(request.count, request.height)
+        const frames = await strip(request.clip, request.count, request.height)
         reply({ id, ok: true, value: frames }, frames)
         break
       }
       case 'preview': {
-        const result = await preview(id, request.time, request.plan)
+        const result = await preview(id, request.clip, request.time, request.plan)
         reply({ id, ok: true, value: result }, [result.frame])
         break
       }
       case 'export': {
-        const result = await exportFile(id, request.plan, request.name)
+        const result = await exportFile(id, request.clip, request.plan, request.name)
         reply({ id, ok: true, value: result })
         break
       }
@@ -376,7 +413,7 @@ self.onmessage = async (event: MessageEvent<VideoRequest>) => {
         reply({ id, ok: true, value: null })
         break
       case 'close':
-        close()
+        close(request.clip)
         reply({ id, ok: true, value: null })
         break
     }

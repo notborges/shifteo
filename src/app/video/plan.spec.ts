@@ -13,6 +13,7 @@ import {
   normalizeVideoSettings,
   outputSize,
   planExport,
+  resolutionFor,
   retryBitrate,
   targetRoomy,
   targetTooSmall,
@@ -195,5 +196,26 @@ describe('names and times', () => {
 
   it('ignores saved settings it doesn’t know', () => {
     expect(normalizeVideoSettings({ format: 'gif', quality: 400, resolution: 720 })).toEqual({ ...DEFAULT_VIDEO_SETTINGS, resolution: 720 })
+  })
+})
+
+describe('resolutionFor', () => {
+  const settings = { ...DEFAULT_VIDEO_SETTINGS, format: 'mp4' as const, resolution: 'original' as Resolution }
+  const support = (sizes: Resolution[]): Support => ({ video: { mp4: sizes, hevc: [], webm: [] }, audio: { aac: true, opus: true } })
+
+  it('keeps what was asked when the device makes it', () => {
+    expect(resolutionFor(info, settings, support(['original', 1080, 720, 480]), null)).toBe('original')
+  })
+
+  it('steps down to the largest size the device makes', () => {
+    expect(resolutionFor(info, settings, support([720, 480]), null)).toBe(720)
+  })
+
+  it('stays under the size the encoder gave up above, for this clip only', () => {
+    expect(resolutionFor(info, settings, support(['original', 1080, 720, 480]), 720)).toBe(720)
+  })
+
+  it('ignores a cap that is bigger than what was asked', () => {
+    expect(resolutionFor(info, { ...settings, resolution: 480 }, support(['original', 1080, 720, 480]), 720)).toBe(480)
   })
 })

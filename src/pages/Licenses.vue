@@ -90,6 +90,7 @@ const groups: { id: string; title: string; items: License[] }[] = [
       { name: 'Vite', description: 'Build tooling', license: 'MIT', url: 'https://github.com/vitejs/vite' },
       { name: 'idb', description: 'Browser storage', license: 'ISC', url: 'https://github.com/jakearchibald/idb' },
       { name: 'JSZip', description: 'Zip downloads', license: 'MIT', url: 'https://github.com/Stuk/jszip' },
+      { name: 'client-zip', description: 'ZIPs of videos, written as they’re made', license: 'MIT', url: 'https://github.com/Touffy/client-zip' },
       { name: 'Archivo', description: 'Typeface', license: 'OFL-1.1', url: 'https://github.com/Omnibus-Type/Archivo' }
     ]
   }

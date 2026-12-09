@@ -437,9 +437,7 @@ const en = {
     },
     from: 'From {format}',
     drop: 'Let go to open the video',
-    dropReplace: 'Let go to open this video instead',
-    oneAtATime: 'One video at a time',
-    oneAtATimeHint: 'Opened {name}.',
+    dropMore: 'Let go to add these videos',
     imagesWaiting: {
       one: 'The image is in Images',
       other: 'The {n} images are in Images',
@@ -464,6 +462,7 @@ const en = {
       targetNote: 'About {rate} for the picture.',
       tooSmall: 'Too small for this length. Trim it or lower the resolution.',
       roomy: 'Fits easily: kept close to the original.',
+      eachNote: 'Each video stays under this, at about {rate}.',
     },
     resolution: {
       title: 'Resolution',
@@ -477,6 +476,7 @@ const en = {
       copyNote: 'The original size is kept when the picture is copied.',
       tooBig: 'Too big for this device’s {format} encoder',
       capped: 'Lowered: this device can’t make {format} at {from}.',
+      cappedFailed: 'Lowered: the encoder stopped at {from} on this video.',
     },
     sound: {
       title: 'Sound',
@@ -513,6 +513,13 @@ const en = {
       saved: 'Saved',
       tryAt: 'Try at {size}',
       tryAtSub: 'The encoder stopped at {size}',
+      exportN: 'Export {n} videos',
+      exportingOf: 'Exporting {i} of {n}… {pct}%',
+      downloadAll: 'Download all',
+      shareAll: 'Save or share all',
+      allSub: '{n} videos · {size}',
+      clips: '{n} videos · {length}',
+      zipName: 'shifteo-videos.zip',
     },
     bar: {
       play: 'Play',
@@ -529,6 +536,9 @@ const en = {
       tools: 'Trim and file',
       markIn: 'Start here',
       markOut: 'End here',
+      add: 'Add videos',
+      addHint: 'They share these settings; each keeps its own trim',
+      remove: 'Remove this video',
     },
     view: {
       label: 'Compare the original and the export',
@@ -541,6 +551,14 @@ const en = {
       opening: 'Opening {name}…',
       hint: 'Drag across the frame to compare · space plays',
       hdr: 'HDR video. Colours may look flatter in the export.',
+    },
+    tray: {
+      label: 'Videos',
+      waiting: 'Waiting',
+      opening: 'Opening…',
+      cantOpen: 'Can’t open',
+      failed: 'Failed',
+      again: 'Changed',
     },
     errors: {
       unreadable: 'This file isn’t a video Shifteo can read.',
@@ -564,6 +582,7 @@ const en = {
       toImages: 'Go to Images',
       copyOnlyTitle: 'Only copying works here',
       copyOnly: 'This device can’t encode video, so the picture can only be copied into a new file, as it is.',
+      someFailed: 'Couldn’t export {n} of {total} videos',
     },
     noSound: 'Saved without sound',
     noSoundHint: 'This browser couldn’t make the sound for this format.',

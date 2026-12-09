@@ -73,7 +73,9 @@ const resolutionNote = computed(() => {
   if (copying.value) return t('video.resolution.copyNote')
   if (vs.capped && vs.info) {
     const from = vs.capped.from === 'original' ? `${Math.min(vs.info.width, vs.info.height)}p` : label(vs.capped.from)
-    return t('video.resolution.capped', { format: formatLabel(vs.settings.format), from })
+    return vs.capped.failed
+      ? t('video.resolution.cappedFailed', { from })
+      : t('video.resolution.capped', { format: formatLabel(vs.settings.format), from })
   }
   return t(`video.resolution.hint.${current.value}`)
 })

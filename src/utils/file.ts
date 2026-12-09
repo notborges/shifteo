@@ -117,3 +117,19 @@ export async function downloadAsZip(
 export function generateFileId(): string {
   return `${Date.now()}-${Math.random().toString(36).substring(2, 11)}`
 }
+
+/** `name`, or `name-2`, `name-3`… so every file in a zip keeps its own name. */
+export function uniqueName(name: string, used: Set<string>): string {
+  if (!used.has(name)) {
+    used.add(name)
+    return name
+  }
+  const dot = name.lastIndexOf('.')
+  const base = dot > 0 ? name.slice(0, dot) : name
+  const ext = dot > 0 ? name.slice(dot) : ''
+  let n = 2
+  while (used.has(`${base}-${n}${ext}`)) n++
+  const next = `${base}-${n}${ext}`
+  used.add(next)
+  return next
+}

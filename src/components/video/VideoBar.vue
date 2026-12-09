@@ -87,8 +87,8 @@
         <button v-tip="{ text: t('video.bar.markIn'), keys: ['I'] }" class="tool" type="button" :aria-label="t('video.bar.markIn')" @click="vs.setTrim(vs.time, vs.trim.end)"><Icon name="mark-in" /></button>
         <button v-tip="{ text: t('video.bar.markOut'), keys: ['O'] }" class="tool" type="button" :aria-label="t('video.bar.markOut')" @click="vs.setTrim(vs.trim.start, vs.time)"><Icon name="mark-out" /></button>
         <span class="tools__sep" aria-hidden="true" />
-        <button v-tip="t('video.bar.replace')" class="tool" type="button" :aria-label="t('video.bar.replace')" @click="emit('choose')"><Icon name="plus" /></button>
-        <button v-tip="t('video.bar.close')" class="tool" type="button" :aria-label="t('video.bar.close')" @click="vs.close()"><Icon name="x" /></button>
+        <button v-if="vs.clips.length < 2" v-tip="{ text: t('video.bar.add'), hint: t('video.bar.addHint') }" class="tool" type="button" :aria-label="t('video.bar.add')" @click="emit('choose')"><Icon name="plus" /></button>
+        <button v-tip="removeLabel" class="tool" type="button" :aria-label="removeLabel" @click="vs.selectedId && vs.remove(vs.selectedId)"><Icon name="x" /></button>
       </div>
     </div>
   </div>
@@ -112,6 +112,7 @@ const strip = ref<HTMLCanvasElement | null>(null)
 const dragging = ref(false)
 
 const duration = computed(() => vs.info?.duration ?? 0)
+const removeLabel = computed(() => (vs.clips.length > 1 ? t('video.bar.remove') : t('video.bar.close')))
 const pct = (time: number) => `${duration.value ? (time / duration.value) * 100 : 0}%`
 
 const fresh = computed(() => vs.current)

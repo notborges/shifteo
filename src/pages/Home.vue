@@ -7,7 +7,7 @@
     @drop.prevent="onDrop"
   >
     <div class="shell" :class="{ 'shell--empty': empty }">
-      <TopBar class="shell__top" :history="video ? vs.status === 'ready' : !empty" modes @shortcuts="showShortcuts = true" />
+      <TopBar class="shell__top" :history="video ? vs.ready.length > 0 : !empty" modes @shortcuts="showShortcuts = true" />
       <ModeSwitch class="phone-mode" />
 
       <main class="stage">
@@ -30,7 +30,10 @@
           </div>
         </div>
 
-        <VideoBar v-if="video && vs.file" @choose="choose" />
+        <template v-if="video && vs.file">
+          <VideoBar @choose="choose" />
+          <VideoTray v-if="vs.clips.length > 1" @add="choose" />
+        </template>
         <template v-else-if="!video && !empty">
           <ResultLine :cropping="cropping" @crop="cropping = !cropping" />
           <Tray @add="choose" />
@@ -62,7 +65,7 @@
       ref="fileInput"
       class="sr-only"
       type="file"
-      :multiple="!video"
+      multiple
       :accept="video ? VIDEO_ACCEPT : SUPPORTED_INPUT_ACCEPT"
       tabindex="-1"
       aria-hidden="true"
@@ -88,6 +91,7 @@ import SiteLinks from '@/components/SiteLinks.vue'
 import ModeSwitch from '@/components/ModeSwitch.vue'
 import VideoView from '@/components/video/VideoView.vue'
 import VideoBar from '@/components/video/VideoBar.vue'
+import VideoTray from '@/components/video/VideoTray.vue'
 import VideoFormat from '@/components/video/VideoFormat.vue'
 import VideoQuality from '@/components/video/VideoQuality.vue'
 import VideoResolution from '@/components/video/VideoResolution.vue'
@@ -113,7 +117,7 @@ const showShortcuts = ref(false)
 const video = computed(() => route.meta.mode === 'video')
 const empty = computed(() => (video.value ? !vs.file : !ws.items.length))
 const dropLabel = computed(() => {
-  if (video.value) return vs.file ? t('video.dropReplace') : t('video.drop')
+  if (video.value) return vs.file ? t('video.dropMore') : t('video.drop')
   return empty.value ? t('home.dropFirst') : t('home.dropMore')
 })
 /** On a phone the screen takes the picture's shape, so a wide photo isn't a strip in a tall box. */
@@ -139,8 +143,7 @@ function take(files: File[]) {
   const images = files.filter(f => !isVideoFile(f))
   const toast = useToastStore()
   if (videos.length) {
-    void vs.open(videos[0]!)
-    if (videos.length > 1) toast.success(t('video.oneAtATime'), t('video.oneAtATimeHint', { name: videos[0]!.name }))
+    void vs.addFiles(videos)
     if (!video.value) void router.push(href('/video'))
   }
   if (images.length) {

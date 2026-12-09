@@ -1,14 +1,16 @@
 import type { EncodePlan, Support, VideoInfo } from '@/app/video/plan'
 
 export type VideoRequest =
-  | { type: 'open'; id: number; file: File }
-  | { type: 'support'; id: number }
-  | { type: 'frame'; id: number; time: number }
-  | { type: 'strip'; id: number; count: number; height: number }
-  | { type: 'preview'; id: number; time: number; plan: EncodePlan }
-  | { type: 'export'; id: number; plan: EncodePlan; name: string }
+  | { type: 'open'; id: number; clip: string; file: File }
+  /** With no clip, what the device makes in general */
+  | { type: 'support'; id: number; clip?: string }
+  | { type: 'frame'; id: number; clip: string; time: number }
+  | { type: 'strip'; id: number; clip: string; count: number; height: number }
+  | { type: 'preview'; id: number; clip: string; time: number; plan: EncodePlan }
+  | { type: 'export'; id: number; clip: string; plan: EncodePlan; name: string }
   | { type: 'cancel'; id: number; target: number }
-  | { type: 'close'; id: number }
+  /** With no clip, every clip */
+  | { type: 'close'; id: number; clip?: string }
 
 export interface PreviewResult {
   frame: ImageBitmap

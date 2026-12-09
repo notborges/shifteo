@@ -60,31 +60,31 @@ function call<T>(body: AnyBody, onProgress?: (p: number) => void): { id: number;
 }
 
 export const videoWorker = {
-  open(file: File) {
-    return call<VideoInfo>({ type: 'open', file } satisfies Body<'open'>).done
+  open(clip: string, file: File) {
+    return call<VideoInfo>({ type: 'open', clip, file } satisfies Body<'open'>).done
   },
-  /** What the encoders can make, for the open video or, with none open, in general. */
-  support() {
-    return call<Support>({ type: 'support' } satisfies Body<'support'>).done
+  /** What the encoders can make, for a clip or, with none named, in general. */
+  support(clip?: string) {
+    return call<Support>({ type: 'support', clip } satisfies Body<'support'>).done
   },
-  frame(time: number) {
-    return call<ImageBitmap | null>({ type: 'frame', time } satisfies Body<'frame'>).done
+  frame(clip: string, time: number) {
+    return call<ImageBitmap | null>({ type: 'frame', clip, time } satisfies Body<'frame'>).done
   },
-  strip(count: number, height: number) {
-    return call<ImageBitmap[]>({ type: 'strip', count, height } satisfies Body<'strip'>).done
+  strip(clip: string, count: number, height: number) {
+    return call<ImageBitmap[]>({ type: 'strip', clip, count, height } satisfies Body<'strip'>).done
   },
-  preview(time: number, plan: EncodePlan) {
-    return call<PreviewResult>({ type: 'preview', time, plan } satisfies Body<'preview'>)
+  preview(clip: string, time: number, plan: EncodePlan) {
+    return call<PreviewResult>({ type: 'preview', clip, time, plan } satisfies Body<'preview'>)
   },
-  export(plan: EncodePlan, name: string, onProgress: (p: number) => void) {
-    return call<ExportResult>({ type: 'export', plan, name } satisfies Body<'export'>, onProgress)
+  export(clip: string, plan: EncodePlan, name: string, onProgress: (p: number) => void) {
+    return call<ExportResult>({ type: 'export', clip, plan, name } satisfies Body<'export'>, onProgress)
   },
   cancel(id: number) {
     if (!worker || !pending.has(id)) return Promise.resolve(null)
     return call<null>({ type: 'cancel', target: id } satisfies Body<'cancel'>).done
   },
-  close() {
+  close(clip?: string) {
     if (!worker) return Promise.resolve(null)
-    return call<null>({ type: 'close' } satisfies Body<'close'>).done
+    return call<null>({ type: 'close', clip } satisfies Body<'close'>).done
   }
 }

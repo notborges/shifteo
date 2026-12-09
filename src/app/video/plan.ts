@@ -277,6 +277,21 @@ export function fitToDevice(settings: VideoSettings, support: Support, info?: Vi
   return Object.keys(changes).length ? changes : null
 }
 
+/**
+ * The resolution one clip is made at: the one chosen, or smaller when this device's encoder can't
+ * take that size for this clip, or gave up on it (`cap`).
+ */
+export function resolutionFor(info: VideoInfo, settings: VideoSettings, support: Support | null, cap: Resolution | null): Resolution {
+  const allowed = support?.video[settings.format]
+  let r = allowed?.length ? largestFrom(settings.resolution, allowed) ?? settings.resolution : settings.resolution
+  const area = (x: Resolution) => {
+    const size = outputSize(info, x)
+    return size.width * size.height
+  }
+  if (cap !== null && area(cap) < area(r)) r = cap
+  return r
+}
+
 /** The first resolution at or below `wanted` that's in `allowed`, or the smallest allowed one. */
 function largestFrom(wanted: Resolution, allowed: Resolution[]): Resolution | null {
   if (!allowed.length) return null

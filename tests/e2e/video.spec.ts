@@ -16,7 +16,7 @@ test('compresses the sample video to MP4 in the browser', async ({ page }) => {
   await expect(page.locator('.tag--right .tag__dim')).toContainText('1280 × 720')
 })
 
-test('offers a smaller size when the encoder gives up at this one', async ({ page }) => {
+test('makes it smaller by itself when the encoder gives up at this size', async ({ page }) => {
   // Make the worker's encoder fail above 720p, as some phone hardware does after saying yes.
   await page.route(/video\.worker\.ts/, async (route) => {
     const res = await route.fetch()
@@ -33,9 +33,25 @@ test('offers a smaller size when the encoder gives up at this one', async ({ pag
   await page.getByRole('button', { name: /Try it on this clip/ }).click()
   await expect(page.locator('.info__name')).toHaveText('kuehlungsborn-beach.mov', { timeout: 30000 })
 
-  await expect(page.locator('.shift b')).toHaveText('Try at 720p', { timeout: 30000 })
-  await page.locator('.shift').click()
+  // The preview finds out first, and says so under Resolution.
+  await expect(page.getByText(/Lowered: the encoder stopped at 1080p/)).toBeVisible({ timeout: 30000 })
+  await page.getByRole('button', { name: /Export video/ }).click()
   await expect(page.locator('.shift b')).toHaveText('Download', { timeout: 60000 })
   await expect(page.locator('.tag--right .tag__dim')).toContainText('1280 × 720')
-  await expect(page.getByRole('radio', { name: '720p' })).toHaveAttribute('aria-checked', 'true')
+})
+
+test('exports several videos, one after another', async ({ page }) => {
+  const sample = 'public/samples/kuehlungsborn-beach.mov'
+  await page.goto('/video')
+  await page.locator('input[type="file"]').setInputFiles([sample, sample])
+  await expect(page.getByRole('listbox', { name: 'Videos' }).getByRole('option')).toHaveCount(2)
+  await expect(page.locator('.shift b')).toHaveText('Export 2 videos', { timeout: 30000 })
+
+  await page.getByRole('radio', { name: '480p' }).click()
+  await page.locator('.shift').click()
+  await expect(page.locator('.shift b')).toHaveText('Download all', { timeout: 90000 })
+
+  const download = page.waitForEvent('download')
+  await page.locator('.shift').click()
+  expect((await download).suggestedFilename()).toMatch(/\.zip$/)
 })

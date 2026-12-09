@@ -1,19 +1,19 @@
 <template>
   <section class="shift-panel" :aria-label="t('video.save.export')">
-    <template v-if="vs.file && vs.info">
+    <template v-if="vs.ready.length">
       <!-- The original's size as the whole bar; the lit part is what the export will weigh. -->
       <div class="meter" aria-hidden="true">
-        <i :class="{ 'is-estimate': !made }" :style="{ width: `${fill}%` }" />
-        <b class="num">{{ t('save.before', { size: formatBytes(vs.file.size) }) }}</b>
+        <i :class="{ 'is-estimate': !allMade }" :style="{ width: `${fill}%` }" />
+        <b class="num">{{ t('save.before', { size: formatBytes(vs.totals.before) }) }}</b>
       </div>
 
       <div class="total">
         <div class="total__big num">
-          <template v-if="shownBytes !== null"><span v-if="!made" class="approx">≈</span>{{ parts.value }}<small>{{ parts.unit }}</small></template>
+          <template v-if="shownBytes !== null"><span v-if="!allMade" class="approx">≈</span>{{ parts.value }}<small>{{ parts.unit }}</small></template>
           <template v-else>—</template>
         </div>
         <div class="total__of num">
-          <b v-if="shownBytes !== null" :class="{ 'is-worse': shownBytes > vs.file.size }">{{ changeLabel }}</b>
+          <b v-if="shownBytes !== null" :class="{ 'is-worse': shownBytes > vs.totals.before }">{{ changeLabel }}</b>
           <br />
           <span>{{ lengthLabel }}</span>
         </div>
@@ -83,20 +83,19 @@ const saved = ref(false)
 const touch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
 
 const running = computed(() => vs.exportStatus === 'running')
-/** The export on hand matches the settings on screen. */
-const made = computed(() => (vs.current ? vs.made : null))
+const many = computed(() => vs.ready.length > 1)
+/** Every clip's export matches the settings on screen. */
+const allMade = computed(() => vs.pending.length === 0 && vs.finished.length > 0)
+const madeFiles = computed(() => (allMade.value ? vs.finished.map(c => c.made!.file) : []))
 const formatName = computed(() => formatLabel(vs.settings.format))
-/* The encoder gave up at this size; the button offers the smaller one it can make. */
-const fallback = computed(() => (!running.value && !made.value && vs.fallback ? vs.fallback : null))
-const fallbackLabel = computed(() => (fallback.value === 'original' ? t('video.resolution.original') : `${fallback.value}p`))
 
-const shownBytes = computed(() => made.value?.size ?? vs.estimate)
+const shownBytes = computed(() => vs.totals.after)
 const tweened = useTweened(() => shownBytes.value ?? 0, 500)
 const parts = computed(() => bytesParts(tweened.value))
-const fill = computed(() => (vs.file && shownBytes.value !== null ? Math.min(100, (shownBytes.value / vs.file.size) * 100) : 0))
+const fill = computed(() => (vs.totals.before && shownBytes.value !== null ? Math.min(100, (shownBytes.value / vs.totals.before) * 100) : 0))
 
 const changeLabel = computed(() => {
-  const before = vs.file?.size ?? 0
+  const before = vs.totals.before
   const after = shownBytes.value ?? 0
   if (!before) return ''
   const pct = Math.round((1 - after / before) * 100)
@@ -105,12 +104,13 @@ const changeLabel = computed(() => {
 })
 
 const lengthLabel = computed(() => {
+  if (many.value) return t('video.save.clips', { n: vs.ready.length, length: formatTime(vs.totals.length) })
   const length = vs.trim.end - vs.trim.start
   return vs.trimmed ? t('video.bar.trimmed', { length: formatTime(length) }) : formatTime(length)
 })
 
-/* On a phone the finished video goes to the share sheet, where Save Video puts it in Photos. */
-const shareList = computed(() => (sharesFiles && made.value ? [made.value.file] : []))
+/* On a phone the finished videos go to the share sheet, where Save Video puts them in Photos. */
+const shareList = computed(() => (sharesFiles ? madeFiles.value : []))
 const sharing = computed(() => canShare(shareList.value))
 
 /* Time left, from how long the done part took. Shown once there's enough to go on. */
@@ -127,18 +127,26 @@ const timeLeft = computed(() => {
 const icon = computed(() => {
   if (running.value) return 'film'
   if (saved.value) return 'check'
-  if (made.value) return sharing.value ? 'share' : 'download'
+  if (allMade.value) return sharing.value ? 'share' : 'download'
   return 'film'
 })
 
+/** A clip still to export has been exported before, with other settings. */
+const again = computed(() => vs.pending.some(c => c.made))
+
 const buttonTitle = computed(() => {
   const pct = Math.floor(vs.progress * 100)
-  if (running.value) return vs.retrying ? t('video.save.retrying', { n: pct }) : t('video.save.exporting', { n: pct })
+  if (running.value) {
+    if (vs.retrying) return t('video.save.retrying', { n: pct })
+    return vs.run.total > 1 ? t('video.save.exportingOf', { i: vs.run.index, n: vs.run.total, pct }) : t('video.save.exporting', { n: pct })
+  }
   if (saved.value) return t('video.save.saved')
-  if (made.value) return sharing.value ? t('video.save.share') : t('video.save.ready')
-  if (fallback.value) return t('video.save.tryAt', { size: fallbackLabel.value })
-  if (vs.made) return t('video.save.again')
-  return t('video.save.export')
+  if (allMade.value) {
+    if (many.value) return sharing.value ? t('video.save.shareAll') : t('video.save.downloadAll')
+    return sharing.value ? t('video.save.share') : t('video.save.ready')
+  }
+  if (vs.pending.length > 1) return t('video.save.exportN', { n: vs.pending.length })
+  return again.value ? t('video.save.again') : t('video.save.export')
 })
 
 const buttonSub = computed(() => {
@@ -146,15 +154,18 @@ const buttonSub = computed(() => {
     if (vs.retrying) return t('video.save.retryingSub')
     return timeLeft.value ? t('video.save.left', { time: formatTime(timeLeft.value) }) : t('video.save.starting')
   }
-  if (made.value) return t('video.save.readySub', { size: formatBytes(made.value.size), change: changeLabel.value })
-  if (fallback.value && vs.plan) return t('video.save.tryAtSub', { size: `${Math.min(vs.plan.width, vs.plan.height)}p` })
-  if (vs.made) return t('video.save.againSub')
-  return vs.estimate !== null
-    ? t('video.save.exportSub', { size: `≈ ${formatBytes(vs.estimate)}`, format: formatName.value })
+  if (allMade.value) {
+    const size = formatBytes(vs.totals.after ?? 0)
+    return many.value ? t('video.save.allSub', { n: madeFiles.value.length, size }) : t('video.save.readySub', { size, change: changeLabel.value })
+  }
+  if (again.value && vs.pending.length === 1) return t('video.save.againSub')
+  const estimate = vs.pendingEstimate
+  return estimate !== null
+    ? t('video.save.exportSub', { size: `≈ ${formatBytes(estimate)}`, format: formatName.value })
     : t('video.save.exportSubUnknown', { format: formatName.value })
 })
 
-const canPress = computed(() => vs.status === 'ready' && !running.value)
+const canPress = computed(() => vs.ready.length > 0 && !running.value)
 
 let savedTimer: ReturnType<typeof setTimeout> | null = null
 function flashSaved() {
@@ -164,15 +175,14 @@ function flashSaved() {
 }
 
 async function download() {
-  await vs.download()
+  await vs.downloadAll()
   flashSaved()
 }
 
 async function press() {
   if (!canPress.value) return
-  if (!made.value) {
-    if (fallback.value) await vs.exportAt(fallback.value)
-    else await vs.exportVideo()
+  if (!allMade.value) {
+    await vs.exportVideo()
     return
   }
   if (!sharing.value) return download()

@@ -101,7 +101,8 @@
       <p class="state__text">{{ vs.error }}</p>
       <!-- Another file won't help when it's the browser or the device that can't. -->
       <RouterLink v-if="!canRetry" class="primary" :to="href('/')"><Icon name="image" />{{ t('video.errors.toImages') }}</RouterLink>
-      <button v-else class="primary" type="button" @click="emit('choose')"><Icon name="plus" />{{ t('video.bar.replace') }}</button>
+      <button v-else-if="vs.clips.length > 1" class="primary" type="button" @click="vs.selectedId && vs.remove(vs.selectedId)"><Icon name="x" />{{ t('video.bar.remove') }}</button>
+      <button v-else class="primary" type="button" @click="replace"><Icon name="plus" />{{ t('video.bar.replace') }}</button>
     </div>
   </section>
 </template>
@@ -175,6 +176,12 @@ const busy = computed(() => vs.previewing || vs.exportStatus === 'running')
 
 const formatName = computed(() => formatLabel(vs.settings.format))
 const canRetry = computed(() => vs.errorKind === 'file')
+
+/** The one video couldn't open: let it go, and pick another. */
+function replace() {
+  if (vs.selectedId) vs.remove(vs.selectedId)
+  emit('choose')
+}
 const rightTitle = computed(() => (made.value ? `${t('video.view.exported')} · ${formatName.value}` : formatName.value))
 
 const rightMeta = computed(() => {
@@ -292,7 +299,9 @@ let frameToken = 0
 async function drawOriginalFrame(time: number) {
   const token = ++frameToken
   try {
-    const bitmap = await videoWorker.frame(time)
+    const id = vs.selectedId
+    if (!id) return
+    const bitmap = await videoWorker.frame(id, time)
     if (token !== frameToken || !bitmap) {
       bitmap?.close()
       return
