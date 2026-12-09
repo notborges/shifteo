@@ -23,7 +23,6 @@ import {
 import {
   ANIMATION_RESOLUTIONS,
   ENCODED_FORMATS,
-  MAX_ANIMATION_AREA,
   VIDEO_MIME,
   VIDEO_RESOLUTIONS,
   bitrateFor,
@@ -267,15 +266,9 @@ async function support(id?: string): Promise<Support> {
     const ok = await Promise.all(sizes.map(r => encodes(format, outputSize(info, r), info.fps)))
     return [format, sizes.filter((_, i) => ok[i])] as const
   }))) as Record<VideoFormat, Resolution[]>
-  // Animations need no encoder, only memory: they're offered up to a size that's sensible to send.
-  const animation = opened
-    ? ANIMATION_RESOLUTIONS.filter((r) => {
-        const size = outputSize(info, r)
-        return size.width * size.height <= MAX_ANIMATION_AREA
-      })
-    : ANIMATION_RESOLUTIONS
-  video.gif = animation
-  video.webp = animation
+  // Animations are made here, frame by frame, with no encoder to refuse a size.
+  video.gif = ANIMATION_RESOLUTIONS
+  video.webp = ANIMATION_RESOLUTIONS
   // Sound alone needs no picture encoder; whether its sound can be made is in `audio`.
   video.m4a = ['original']
   const [aac, opus] = await Promise.all((['aac', 'opus'] as const).map(c => canEncodeAudio(c, { quality: new Quality({ bitrate: 128_000 }) }).catch(() => false)))

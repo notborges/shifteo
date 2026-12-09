@@ -72,8 +72,11 @@ import Icon from '../Icon.vue'
 import { useVideo } from '@/app/stores/video'
 import { FRAME_RATES, animationFrames, isAnimation, isSoundOnly, resolutionChange, resolutionsOf, wantedResolution, type Resolution } from '@/app/video/plan'
 import { codecLabel, formatLabel, formatRate } from '@/app/video/labels'
+import { formatBytes } from '@/app/output'
 
 const vs = useVideo()
+/** Past this an animation is too heavy for most chat apps and email */
+const HEAVY_BYTES = 25e6
 
 const copying = computed(() => vs.plan?.copy ?? false)
 const animated = computed(() => isAnimation(vs.settings.format))
@@ -86,8 +89,8 @@ const current = computed<Resolution>(() => {
 })
 const index = computed(() => offered.value.indexOf(current.value))
 
-const hintOf = (r: Resolution) => (animated.value ? t(`video.resolution.animHint.${r as 'original' | 480 | 360 | 240}`) : t(`video.resolution.hint.${r}`))
-const tooBig = computed(() => (animated.value ? t('video.resolution.tooBigAnim', { format: formatLabel(vs.settings.format) }) : t('video.resolution.tooBig', { format: formatLabel(vs.settings.format) })))
+const hintOf = (r: Resolution) => (animated.value ? t(`video.resolution.animHint.${r as 'original' | 720 | 480 | 360 | 240}`) : t(`video.resolution.hint.${r}`))
+const tooBig = computed(() => t('video.resolution.tooBig', { format: formatLabel(vs.settings.format) }))
 
 /* Frames a second, for an animation */
 const fpsIndex = computed(() => Math.max(0, FRAME_RATES.indexOf(vs.settings.frameRate)))
@@ -114,11 +117,12 @@ const resolutionNote = computed(() => {
   if (copying.value) return t('video.resolution.copyNote')
   if (vs.capped && vs.info) {
     const from = vs.capped.from === 'original' ? `${Math.min(vs.info.width, vs.info.height)}p` : label(vs.capped.from)
-    if (animated.value) return t('video.resolution.cappedAnim', { format: formatLabel(vs.settings.format), from })
     return vs.capped.failed
       ? t('video.resolution.cappedFailed', { from })
       : t('video.resolution.capped', { format: formatLabel(vs.settings.format), from })
   }
+  // Nothing is held back, but a GIF can grow past what any chat or email takes: say so.
+  if (animated.value && (vs.estimate ?? 0) > HEAVY_BYTES) return t('video.resolution.heavy', { size: formatBytes(vs.estimate!) })
   return hintOf(current.value)
 })
 

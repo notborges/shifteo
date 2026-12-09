@@ -44,17 +44,12 @@ export const DEFAULT_VIDEO_SETTINGS: VideoSettings = {
 /** Every resolution, biggest first */
 export const RESOLUTIONS: Resolution[] = ['original', 1080, 720, 480, 360, 240]
 export const VIDEO_RESOLUTIONS: Resolution[] = ['original', 1080, 720, 480]
-export const ANIMATION_RESOLUTIONS: Resolution[] = ['original', 480, 360, 240]
+export const ANIMATION_RESOLUTIONS: Resolution[] = ['original', 720, 480, 360, 240]
 export const FRAME_RATES = [10, 15, 24]
 /** In the order they're offered, and fallen back to. */
 export const VIDEO_FORMATS: VideoFormat[] = ['mp4', 'hevc', 'webm', 'gif', 'webp', 'm4a']
 /** The formats made by the device's video encoders, which it may not have. */
 export const ENCODED_FORMATS: VideoFormat[] = ['mp4', 'hevc', 'webm']
-/**
- * The most pixels an animation's frame may have. Animations are made frame by frame in memory and
- * a GIF of a big picture weighs far more than anyone wants to send.
- */
-export const MAX_ANIMATION_AREA = 1280 * 720
 
 export function isAnimation(format: VideoFormat): format is AnimationFormat {
   return format === 'gif' || format === 'webp'

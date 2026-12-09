@@ -483,8 +483,9 @@ const en = {
         '240': 'Tiny, for a sticker or a reaction',
       },
       animHint: {
-        original: 'The full picture. Heavy as an animation',
-        '480': 'Large. Sharp, and a big file',
+        original: 'The full picture. Heavy, and slowest to make',
+        '720': 'Large and sharp. A big file, and slower to make',
+        '480': 'Sharp in a chat',
         '360': 'The usual size for a GIF',
         '240': 'Tiny, for a sticker or a reaction',
       },
@@ -492,8 +493,7 @@ const en = {
       tooBig: 'Too big for this device’s {format} encoder',
       capped: 'Lowered: this device can’t make {format} at {from}.',
       cappedFailed: 'Lowered: the encoder stopped at {from} on this video.',
-      tooBigAnim: 'Too big for a {format}: it would weigh too much to send',
-      cappedAnim: 'Lowered: a {format} at {from} would be too heavy.',
+      heavy: 'About {size}: too heavy for most chats and email.',
     },
     frames: {
       title: 'Frame rate',

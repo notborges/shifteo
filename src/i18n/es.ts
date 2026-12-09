@@ -481,8 +481,9 @@ const es: Messages = {
         '240': 'Diminuta, para un sticker o una reacción',
       },
       animHint: {
-        original: 'La imagen entera. Pesada como animación',
-        '480': 'Grande. Nítida, y un archivo grande',
+        original: 'La imagen entera. Pesada, y la más lenta de hacer',
+        '720': 'Grande y nítida. Un archivo grande, y más lento de hacer',
+        '480': 'Nítida en un chat',
         '360': 'El tamaño habitual de un GIF',
         '240': 'Diminuta, para un sticker o una reacción',
       },
@@ -490,8 +491,7 @@ const es: Messages = {
       tooBig: 'Demasiado grande para el codificador {format} de este dispositivo',
       capped: 'Reducido: este dispositivo no crea {format} a {from}.',
       cappedFailed: 'Reducido: el codificador se detuvo a {from} en este vídeo.',
-      tooBigAnim: 'Demasiado grande para un {format}: pesaría demasiado para enviarlo',
-      cappedAnim: 'Reducido: un {format} a {from} pesaría demasiado.',
+      heavy: 'Unos {size}: demasiado para la mayoría de chats.',
     },
     frames: {
       title: 'Fotogramas por segundo',

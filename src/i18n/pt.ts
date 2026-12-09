@@ -481,8 +481,9 @@ const pt: Messages = {
         '240': 'Minúscula, para um sticker ou uma reação',
       },
       animHint: {
-        original: 'A imagem inteira. Pesada como animação',
-        '480': 'Grande. Nítida, e um arquivo grande',
+        original: 'A imagem inteira. Pesada, e a mais lenta de fazer',
+        '720': 'Grande e nítida. Um arquivo grande, e mais lento de fazer',
+        '480': 'Nítida numa conversa',
         '360': 'O tamanho comum de um GIF',
         '240': 'Minúscula, para um sticker ou uma reação',
       },
@@ -490,8 +491,7 @@ const pt: Messages = {
       tooBig: 'Grande demais para o codificador {format} deste aparelho',
       capped: 'Reduzido: este aparelho não gera {format} em {from}.',
       cappedFailed: 'Reduzido: o codificador parou em {from} neste vídeo.',
-      tooBigAnim: 'Grande demais para um {format}: ficaria pesado demais para enviar',
-      cappedAnim: 'Reduzido: um {format} em {from} ficaria pesado demais.',
+      heavy: 'Cerca de {size}: pesado demais para conversas.',
     },
     frames: {
       title: 'Quadros por segundo',
