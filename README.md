@@ -11,7 +11,12 @@ Images are converted on your device with WebAssembly codecs in Web Workers, and 
   <img src=".github/readme/screenshot-light.webp" alt="Shifteo converting a 3.13 MB JPEG to a 2.27 MB WebP: the photo with a slider comparing original and result, and format, quality and size settings beside it.">
 </picture>
 
-<sub>Sample photo: Symi, Greece, by Jebulon (CC0).</sub>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/video-dark.webp">
+  <img src=".github/readme/video-light.webp" alt="Shifteo compressing a 9.22 MB MOV to a 3.22 MB MP4: a frame of a beach video with a slider comparing original and export, a timeline trimmed to 5 seconds, and format, quality, resolution and sound settings beside it.">
+</picture>
+
+<sub>Samples: Symi, Greece, by Jebulon (CC0), and Kühlungsborn, Germany, video by Lukas Beck (CC BY 4.0).</sub>
 
 ## What it does
 
