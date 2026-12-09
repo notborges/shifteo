@@ -355,6 +355,8 @@ const pt: Messages = {
     },
   },
   shortcuts: {
+    undo: 'Desfazer',
+    redo: 'Refazer',
     addImages: 'Adicionar imagens',
     pasteAnImage: 'Colar uma imagem',
     previousOrNextImage: 'Imagem anterior ou seguinte',
@@ -396,6 +398,10 @@ const pt: Messages = {
     damaged: 'Não foi possível abrir este arquivo. Ele pode estar danificado ou usar uma variante que o Shifteo não consegue ler.',
     convertWith: 'Não foi possível converter ({message})',
     convert: 'Não foi possível converter esta imagem.',
+  },
+  history: {
+    undo: 'Desfazer',
+    redo: 'Refazer',
   },
   toast: {
     dismiss: 'Fechar',

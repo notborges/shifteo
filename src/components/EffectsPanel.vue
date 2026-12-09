@@ -89,9 +89,7 @@ function set(patch: Partial<Effect>) {
 }
 
 function copyToAll() {
-  for (const it of ws.items) {
-    if (it.id !== props.item.id) ws.updateEdits(it.id, { effect: { ...current.value } })
-  }
+  ws.updateEditsForAll({ effect: { ...current.value } })
   useToastStore().success(t('effects.copied'), t('effects.copiedHint', { n: ws.items.length, name: effectName(current.value.kind) }))
 }
 

@@ -12,6 +12,7 @@ import { readJSON, writeJSON, writeSoon } from '@/app/persist'
 import { canDisplay, decodeToPng, rasterizeSvg, thumbnailFrom } from '@/app/sources'
 import { currentKey, forgetItem, isCurrent, noteChange, pump, releaseResult } from './encoding'
 import { useToastStore } from './toast'
+import { changeKey, clearHistory, record, snapshot, takeRedo, takeUndo, type Step } from './history'
 import { t } from '@/i18n'
 
 const SETTINGS_KEY = 'shifteo:settings'
@@ -221,7 +222,14 @@ export const useWorkspace = defineStore('workspace', {
     },
 
     updateSettings(changes: Partial<OutputSettings>) {
+      const before = snapshot(this.settings)
       Object.assign(this.settings, changes)
+      record({ items: [], settings: { before, after: snapshot(this.settings) }, key: changeKey('settings', Object.keys(changes)) })
+      this.applySettings(changes)
+    },
+
+    /** Save the settings and convert again; shared by changes and by undo. */
+    applySettings(changes: Partial<OutputSettings>) {
       writeSoon(SETTINGS_KEY, () => this.settings)
       if (changes.format) this.warm()
       this.schedule()
@@ -230,7 +238,9 @@ export const useWorkspace = defineStore('workspace', {
     updateEdits(id: string, changes: Partial<ImageEdits>) {
       const item = this.items.find(i => i.id === id)
       if (!item) return
+      const before = snapshot(item.edits)
       Object.assign(item.edits, changes)
+      record({ items: [{ id, before, after: snapshot(item.edits) }], settings: null, key: changeKey(`edits:${id}`, Object.keys(changes)) })
       this.persistEdits()
       this.schedule()
     },
@@ -238,18 +248,78 @@ export const useWorkspace = defineStore('workspace', {
     resetEdits(id: string) {
       const item = this.items.find(i => i.id === id)
       if (!item) return
+      const before = snapshot(item.edits)
       item.edits = defaultEdits()
+      record({ items: [{ id, before, after: snapshot(item.edits) }], settings: null, key: `reset:${id}:${Date.now()}` })
       this.persistEdits()
       this.schedule()
+    },
+
+    /** Put back the edits and settings from before a step (undo), or after it (redo). */
+    applyStep(step: Step, side: 'before' | 'after') {
+      for (const change of step.items) {
+        const item = this.items.find(i => i.id === change.id)
+        if (item) item.edits = snapshot(change[side])
+      }
+      if (step.items.length) this.persistEdits()
+      if (step.settings) {
+        const next = snapshot(step.settings[side])
+        const changed = Object.fromEntries(Object.entries(next).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(this.settings[k as keyof OutputSettings])))
+        Object.assign(this.settings, next)
+        this.applySettings(changed as Partial<OutputSettings>)
+      } else {
+        this.schedule()
+      }
+      // Show the image the step was about.
+      const shown = step.items.find(c => this.items.some(i => i.id === c.id))
+      if (shown && step.items.length === 1) this.selectedId = shown.id
+    },
+
+    /** Steps about images that are gone are skipped. Returns whether anything changed. */
+    undo(): boolean {
+      for (let step = takeUndo(); step; step = takeUndo()) {
+        if (this.touches(step)) {
+          this.applyStep(step, 'before')
+          return true
+        }
+      }
+      return false
+    },
+
+    redo(): boolean {
+      for (let step = takeRedo(); step; step = takeRedo()) {
+        if (this.touches(step)) {
+          this.applyStep(step, 'after')
+          return true
+        }
+      }
+      return false
+    },
+
+    touches(step: Step): boolean {
+      return !!step.settings || step.items.some(c => this.items.some(i => i.id === c.id))
     },
 
     copyEditsToAll(id: string) {
       const source = this.items.find(i => i.id === id)
       if (!source) return
-      for (const item of this.items) {
-        if (item.id === id) continue
-        item.edits = { ...source.edits, crop: source.edits.crop ? { ...source.edits.crop } : null, effect: { ...source.edits.effect } }
-      }
+      this.editAll(item => {
+        if (item.id !== id) item.edits = snapshot(source.edits)
+      })
+    },
+
+    /** Change every image's edits as one step, so one undo puts them all back. */
+    updateEditsForAll(changes: Partial<ImageEdits>) {
+      this.editAll(item => Object.assign(item.edits, snapshot(changes)))
+    },
+
+    editAll(change: (item: WorkItem) => void) {
+      const steps = this.items.map(item => {
+        const before = snapshot(item.edits)
+        change(item)
+        return { id: item.id, before, after: snapshot(item.edits) }
+      })
+      record({ items: steps, settings: null, key: `all:${Date.now()}` })
       this.persistEdits()
       this.schedule()
     },
@@ -275,6 +345,7 @@ export const useWorkspace = defineStore('workspace', {
     },
 
     async clear() {
+      clearHistory()
       for (const item of this.items) revokeItem(item)
       this.items = []
       this.selectedId = null

@@ -10,7 +10,7 @@ export type Command =
   | 'add' | 'step' | 'remove' | 'download-one' | 'copy' | 'download-all'
   | 'format' | 'quality'
   | 'rotate-left' | 'rotate-right' | 'flip-h' | 'flip-v' | 'crop' | 'adjust' | 'effects'
-  | 'zoom' | 'shortcuts'
+  | 'zoom' | 'shortcuts' | 'undo' | 'redo'
 
 export function sendCommand(name: Command) {
   window.dispatchEvent(new CustomEvent<Command>('shifteo:command', { detail: name }))
@@ -46,9 +46,13 @@ export interface Shortcut {
   match?: string[]
   /** Needs ⌘ (or Ctrl). */
   mod?: boolean
+  /** Needs Shift as well as ⌘, like ⌘⇧Z. */
+  shift?: boolean
 }
 
 export const SHORTCUTS: Shortcut[] = [
+  { group: 'Edit', get label() { return t('shortcuts.undo') }, keys: [MOD, 'Z'], command: 'undo', match: ['z', 'Z'], mod: true },
+  { group: 'Edit', get label() { return t('shortcuts.redo') }, keys: [MOD, '⇧', 'Z'], command: 'redo', match: ['z', 'Z'], mod: true, shift: true },
   { group: 'Images', get label() { return t('shortcuts.addImages') }, keys: ['O'], command: 'add', match: ['o', 'O'] },
   { group: 'Images', get label() { return t('shortcuts.pasteAnImage') }, keys: [MOD, 'V'] },
   { group: 'Images', get label() { return t('shortcuts.previousOrNextImage') }, keys: ['←', '→'], command: 'step', match: ['ArrowLeft', 'ArrowRight'] },
@@ -75,5 +79,5 @@ export const SHORTCUTS: Shortcut[] = [
 export function shortcutFor(event: KeyboardEvent): Shortcut | null {
   if (event.altKey) return null
   const mod = event.metaKey || event.ctrlKey
-  return SHORTCUTS.find(s => s.match?.includes(event.key) && !!s.mod === mod && !(s.mod && event.shiftKey)) ?? null
+  return SHORTCUTS.find(s => s.match?.includes(event.key) && !!s.mod === mod && (!s.mod || !!s.shift === event.shiftKey)) ?? null
 }

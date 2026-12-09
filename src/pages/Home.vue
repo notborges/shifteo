@@ -7,7 +7,7 @@
     @drop.prevent="onDrop"
   >
     <div class="shell" :class="{ 'shell--empty': empty }">
-      <TopBar class="shell__top" @shortcuts="showShortcuts = true" />
+      <TopBar class="shell__top" :history="!empty" @shortcuts="showShortcuts = true" />
 
       <main class="stage">
         <div class="bezel" :style="aspect ? { '--aspect': aspect } : undefined">
@@ -167,6 +167,12 @@ function run(command: Command, event: KeyboardEvent, target: Element | null): bo
       ws.updateSettings({ quality: Math.max(1, Math.min(100, Math.round(q / 5) * 5 || 1)) })
       return true
     }
+    case 'undo':
+    case 'redo':
+      if (cropping.value) return false
+      if (command === 'undo') ws.undo()
+      else ws.redo()
+      return true
     case 'download-all':
       // Holding the keys down saves once.
       if (!event.repeat) sendCommand(command)

@@ -18,11 +18,30 @@
     <SiteLinks class="topbar__links" />
 
     <div class="topbar__tools">
+      <template v-if="history">
+        <button
+          v-tip="{ text: t('history.undo'), keys: [MOD, 'Z'] }"
+          class="tool"
+          type="button"
+          :aria-label="t('history.undo')"
+          :disabled="!historyState.canUndo"
+          @click="ws.undo()"
+        ><Icon name="undo" /></button>
+        <button
+          v-tip="{ text: t('history.redo'), keys: [MOD, '⇧', 'Z'] }"
+          class="tool"
+          type="button"
+          :aria-label="t('history.redo')"
+          :disabled="!historyState.canRedo"
+          @click="ws.redo()"
+        ><Icon name="redo" /></button>
+        <span class="topbar__sep" aria-hidden="true" />
+      </template>
       <LanguagePicker class="topbar__lang" />
       <button
         v-if="shortcuts"
         v-tip="{ text: t('shortcuts.title'), keys: ['?'] }"
-        class="tool"
+        class="tool shortcuts"
         type="button"
         :aria-label="t('shortcuts.title')"
         @click="emit('shortcuts')"
@@ -44,6 +63,9 @@
 
 <script setup lang="ts">
 import { t, href } from '@/i18n'
+import { MOD } from '@/app/commands'
+import { useWorkspace } from '@/app/stores/workspace'
+import { historyState } from '@/app/stores/history'
 import { RouterLink } from 'vue-router'
 import BrandMark from './BrandMark.vue'
 import Icon from './Icon.vue'
@@ -53,7 +75,8 @@ import LanguagePicker from './LanguagePicker.vue'
 import { theme, toggleTheme } from '@/app/theme'
 import { MOSI_URL } from '@/constants/site'
 
-withDefaults(defineProps<{ shortcuts?: boolean }>(), { shortcuts: true })
+withDefaults(defineProps<{ shortcuts?: boolean; history?: boolean }>(), { shortcuts: true, history: false })
+const ws = useWorkspace()
 const emit = defineEmits<{ (e: 'shortcuts'): void }>()
 </script>
 
@@ -81,6 +104,7 @@ const emit = defineEmits<{ (e: 'shortcuts'): void }>()
 
 /* Sits on the wordmark's baseline. */
 .maker {
+  white-space: nowrap;
   margin-top: 3px;
   font-size: 12.5px;
   color: var(--ink-3);
@@ -126,8 +150,16 @@ const emit = defineEmits<{ (e: 'shortcuts'): void }>()
 
 .topbar__tools {
   display: flex;
+  align-items: center;
   gap: 2px;
   margin-right: -6px;
+}
+
+.topbar__sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 6px;
+  background: var(--line-strong);
 }
 
 /* The theme icon turns as it changes, rather than the usual swap. */
@@ -148,7 +180,18 @@ const emit = defineEmits<{ (e: 'shortcuts'): void }>()
 
 /* No keyboard, no shortcuts to list. */
 @media (hover: none) and (pointer: coarse) {
-  .topbar__tools .tool:not(.theme) {
+  .topbar__tools .shortcuts {
+    display: none;
+  }
+}
+
+/* A narrow phone has room for the name and the tools only. */
+@media (max-width: 480px) {
+  .maker {
+    display: none;
+  }
+
+  .topbar__lang :deep(.lang__code) {
     display: none;
   }
 }

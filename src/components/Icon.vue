@@ -23,6 +23,8 @@ const PATHS = {
   adjust: '<path d="M3.5 6h7M15.5 6h1M3.5 14h2M9.5 14h7"/><circle cx="13" cy="6" r="2"/><circle cx="7.5" cy="14" r="2"/>',
   download: '<path d="M10 3v9.5"/><path d="m6 8.5 4 4 4-4"/><path d="M3.5 14.5v1a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-1"/>',
   share: '<path d="M10 2.5v10"/><path d="m6.5 6 3.5-3.5L13.5 6"/><path d="M7 9H5.5a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1H13"/>',
+  undo: '<path d="M7.5 5 4 8.5 7.5 12"/><path d="M4.5 8.5h7a4.5 4.5 0 0 1 0 9H9"/>',
+  redo: '<path d="m12.5 5 3.5 3.5-3.5 3.5"/><path d="M15.5 8.5h-7a4.5 4.5 0 0 0 0 9H11"/>',
   plus: '<path d="M10 4v12M4 10h12"/>',
   'arrow-left': '<path d="M16 10H4.5"/><path d="m9 5.5-4.5 4.5L9 14.5"/>',
   'arrow-right': '<path d="M4 10h11.5"/><path d="m11 5.5 4.5 4.5-4.5 4.5"/>',

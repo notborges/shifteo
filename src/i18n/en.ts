@@ -357,6 +357,8 @@ const en = {
     },
   },
   shortcuts: {
+    undo: 'Undo',
+    redo: 'Redo',
     addImages: 'Add images',
     pasteAnImage: 'Paste an image',
     previousOrNextImage: 'Previous or next image',
@@ -398,6 +400,10 @@ const en = {
     damaged: 'This file couldn’t be opened. It may be damaged or use a variant Shifteo can’t read.',
     convertWith: 'Couldn’t convert: {message}',
     convert: 'Couldn’t convert this image.',
+  },
+  history: {
+    undo: 'Undo',
+    redo: 'Redo',
   },
   toast: {
     dismiss: 'Dismiss',
