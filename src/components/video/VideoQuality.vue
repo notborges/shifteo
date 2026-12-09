@@ -7,7 +7,7 @@
     :quality="vs.settings.quality"
     :disabled="mode === 'copy'"
     :note="t('video.quality.copyNote')"
-    :describe="describeVideoQuality"
+    :describe="describe"
     :target="vs.settings.targetMB"
     unit="MB"
     :targets="TARGETS_MB"
@@ -27,14 +27,16 @@ import { computed } from 'vue'
 import { t } from '@/i18n'
 import QualityControl from '../QualityControl.vue'
 import { useVideo } from '@/app/stores/video'
-import { TARGETS_MB, formatsAvailable, targetRoomy, targetTooSmall, type VideoQualityMode } from '@/app/video/plan'
+import { TARGETS_MB, encodersAvailable, gifColors, isAnimation, targetRoomy, targetTooSmall, type VideoQualityMode } from '@/app/video/plan'
 import { describeVideoQuality, formatRate } from '@/app/video/labels'
 
 const vs = useVideo()
 
 /* A device that can't make any format can still copy the picture into a new file, and only that. */
-const encodes = computed(() => formatsAvailable(vs.support).length > 0)
-const modes = computed(() => [
+const encodes = computed(() => encodersAvailable(vs.support).length > 0)
+const animated = computed(() => isAnimation(vs.settings.format))
+/* An animation is made at a quality, never to a size or by copying. */
+const modes = computed(() => animated.value ? [] : [
   ...(encodes.value ? [
     { id: 'quality', label: t('quality.level'), hint: t('quality.levelHint') },
     { id: 'size', label: t('quality.fileSize'), hint: t('video.quality.sizeHint') }
@@ -42,7 +44,9 @@ const modes = computed(() => [
   ...(vs.copyable ? [{ id: 'copy', label: t('video.quality.copy'), hint: t('video.quality.copyHint') }] : [])
 ])
 
-const mode = computed(() => (vs.settings.qualityMode === 'copy' && !vs.copyable ? 'quality' : vs.settings.qualityMode))
+const mode = computed(() => (animated.value || (vs.settings.qualityMode === 'copy' && !vs.copyable) ? 'quality' : vs.settings.qualityMode))
+
+const describe = (q: number) => (vs.settings.format === 'gif' ? t('video.quality.gifColors', { n: gifColors(q) }) : describeVideoQuality(q))
 
 const targetNote = computed(() => {
   const plan = vs.plan

@@ -189,7 +189,18 @@ export function detectFormat(bytes: Uint8Array): AvailableCodec | null {
   return null
 }
 
+/** A still GIF's picture, its see-through parts kept. */
+async function decodeGif(buffer: ArrayBuffer): Promise<JSquashImageData> {
+  const { GifReader } = await import('omggif')
+  const reader = new GifReader(new Uint8Array(buffer))
+  const data = new Uint8ClampedArray(reader.width * reader.height * 4)
+  reader.decodeAndBlitFrameRGBA(0, data)
+  return { width: reader.width, height: reader.height, data }
+}
+
 export async function decodeImage(buffer: ArrayBuffer): Promise<JSquashImageData> {
+  const head = new Uint8Array(buffer, 0, Math.min(6, buffer.byteLength))
+  if (head.length === 6 && String.fromCharCode(...head).startsWith('GIF8')) return decodeGif(buffer)
   const format = detectFormat(new Uint8Array(buffer))
   switch (format) {
     case 'png': return (await loadPng()).decode(buffer)

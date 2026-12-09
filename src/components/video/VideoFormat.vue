@@ -5,10 +5,10 @@
       <span class="group__aside">{{ from }}</span>
     </header>
 
-    <div class="keys" :class="{ 'is-three': shown.length > 2 }" role="radiogroup" aria-labelledby="vformat-title" :style="{ '--n': shown.length }">
+    <div class="keys" :class="{ 'is-three': keys.length > 2 }" role="radiogroup" aria-labelledby="vformat-title" :style="{ '--n': keys.length }">
       <!-- A format this device can't make stays visible, marked, with the reason in its tip. -->
       <button
-        v-for="(f, i) in shown"
+        v-for="(f, i) in keys"
         :key="f.id"
         v-tip="{ text: f.label, keys: [String(i + 1)], hint: makes(f.id) ? f.codecs : t('video.format.cant', { format: f.label }) }"
         type="button"
@@ -24,6 +24,20 @@
       </button>
     </div>
 
+    <!-- Moving pictures with no sound, as the image page offers its less common formats. -->
+    <p v-if="others.length" class="others">
+      {{ t('format.also') }}
+      <button
+        v-for="(f, i) in others"
+        :key="f.id"
+        v-tip="{ text: f.label, keys: [String(keys.length + i + 1)], hint: t(`video.format.${f.id}`) }"
+        type="button"
+        class="other"
+        :aria-pressed="vs.settings.format === f.id"
+        @click="pick(f.id)"
+      >{{ f.label }}</button>
+    </p>
+
     <p class="note">
       <Transition name="note" mode="out-in">
         <span :key="vs.settings.format">{{ note }}</span>
@@ -37,7 +51,7 @@ import { computed } from 'vue'
 import { t } from '@/i18n'
 import { useVideo } from '@/app/stores/video'
 import { containerLabel } from '@/app/video/labels'
-import type { VideoFormat } from '@/app/video/plan'
+import { isAnimation, type VideoFormat } from '@/app/video/plan'
 
 const vs = useVideo()
 
@@ -50,10 +64,14 @@ interface VideoFormatInfo {
 const FORMATS: VideoFormatInfo[] = [
   { id: 'mp4', label: 'MP4', codecs: 'H.264' },
   { id: 'hevc', label: 'HEVC', codecs: 'H.265' },
-  { id: 'webm', label: 'WebM', codecs: 'VP9' }
+  { id: 'webm', label: 'WebM', codecs: 'VP9' },
+  { id: 'gif', label: 'GIF', codecs: '' },
+  { id: 'webp', label: 'WebP', codecs: '' }
 ]
 
 const shown = computed(() => FORMATS.filter(f => vs.formats.includes(f.id)))
+const keys = computed(() => shown.value.filter(f => !isAnimation(f.id)))
+const others = computed(() => shown.value.filter(f => isAnimation(f.id)))
 const makes = (id: VideoFormat) => vs.canMake(id)
 const pick = (id: VideoFormat) => vs.pickFormat(id)
 
@@ -110,6 +128,32 @@ const from = computed(() => (vs.info ? t('video.from', { format: containerLabel(
 .fkey .led {
   align-self: flex-start;
   margin-top: 9px;
+}
+
+.others {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--ink-3);
+}
+
+.other {
+  padding: 2px 6px;
+  border-radius: 5px;
+  color: var(--ink-2);
+  transition: background-color 150ms, color 150ms;
+}
+
+.other:hover {
+  color: var(--ink);
+}
+
+.other[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--body-lo);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.12);
 }
 
 .note {

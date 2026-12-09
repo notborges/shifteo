@@ -12,10 +12,18 @@ export type VideoRequest =
   /** With no clip, every clip */
   | { type: 'close'; id: number; clip?: string }
 
+export interface OpenResult {
+  info: VideoInfo
+  /** For a GIF, the video made of it to play and work from; null for a video. */
+  proxy: Blob | null
+}
+
 export interface PreviewResult {
   frame: ImageBitmap
   /** Time of the frame, in the original */
   time: number
+  /** For an animation, what the frame weighs in the file */
+  bytes?: number
 }
 
 export interface ExportResult {
@@ -25,7 +33,7 @@ export interface ExportResult {
 }
 
 export type VideoResponse =
-  | { id: number; ok: true; value: VideoInfo | Support | ImageBitmap | ImageBitmap[] | PreviewResult | ExportResult | null }
+  | { id: number; ok: true; value: OpenResult | Support | ImageBitmap | ImageBitmap[] | PreviewResult | ExportResult | null }
   | { id: number; ok: false; error: string; code: VideoErrorCode }
   | { id: number; progress: number }
 

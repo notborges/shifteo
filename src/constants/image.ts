@@ -10,7 +10,7 @@ export const IMAGE_FORMATS = [
 ] as const
 
 export type ImageFormat = typeof IMAGE_FORMATS[number]
-export type OriginalImageFormat = ImageFormat | 'heic' | 'svg'
+export type OriginalImageFormat = ImageFormat | 'heic' | 'svg' | 'gif'
 
 export const FILTER_PRESETS = [
   'grayscale',
@@ -38,7 +38,8 @@ export const SUPPORTED_INPUT_EXTENSIONS: ReadonlySet<string> = new Set([
   'bmp',
   'tif',
   'tiff',
-  'ico'
+  'ico',
+  'gif'
 ])
 
 export const MIME_TO_EXTENSION: Record<string, string> = {
@@ -54,6 +55,7 @@ export const MIME_TO_EXTENSION: Record<string, string> = {
   'image/bmp': 'bmp',
   'image/tiff': 'tiff',
   'image/x-icon': 'ico',
+  'image/gif': 'gif',
   'image/vnd.microsoft.icon': 'ico'
 }
 

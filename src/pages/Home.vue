@@ -103,7 +103,8 @@ import { useWorkspace } from '@/app/stores/workspace'
 import { useVideo } from '@/app/stores/video'
 import { useToastStore } from '@/app/stores/toast'
 import { SUPPORTED_INPUT_ACCEPT } from '@/constants/image'
-import { VIDEO_ACCEPT, VIDEO_FORMATS, isVideoFile } from '@/app/video/plan'
+import { VIDEO_ACCEPT, VIDEO_FORMATS, isGifFile, isVideoFile } from '@/app/video/plan'
+import { isAnimatedGif } from '@/app/gif'
 
 const ws = useWorkspace()
 const vs = useVideo()
@@ -138,9 +139,12 @@ function choose() {
  * Files from anywhere (picked, dropped, pasted) go where they belong: a video opens on the video
  * page, and images join the images, whichever page is in front.
  */
-function take(files: File[]) {
-  const videos = files.filter(isVideoFile)
-  const images = files.filter(f => !isVideoFile(f))
+async function take(files: File[]) {
+  // A GIF that moves is worked on as a video; a still one is a picture.
+  const moving = new Set(await Promise.all(files.filter(isGifFile).map(async f => ((await isAnimatedGif(f)) ? f : null))))
+  const isClip = (f: File) => isVideoFile(f) || moving.has(f)
+  const videos = files.filter(isClip)
+  const images = files.filter(f => !isClip(f))
   const toast = useToastStore()
   if (videos.length) {
     void vs.addFiles(videos)
@@ -157,7 +161,7 @@ function onPicked(event: Event) {
   const input = event.target as HTMLInputElement
   const files = Array.from(input.files ?? [])
   input.value = ''
-  if (files.length) take(files)
+  if (files.length) void take(files)
 }
 
 function hasFiles(event: DragEvent) {
@@ -179,7 +183,7 @@ function onDrop(event: DragEvent) {
   dragDepth = 0
   dragging.value = false
   const files = Array.from(event.dataTransfer?.files ?? [])
-  if (files.length) take(files)
+  if (files.length) void take(files)
 }
 
 function onPaste(event: ClipboardEvent) {
@@ -188,7 +192,7 @@ function onPaste(event: ClipboardEvent) {
   const files = Array.from(event.clipboardData?.files ?? [])
   if (!files.length) return
   event.preventDefault()
-  take(files)
+  void take(files)
 }
 
 function onKey(event: KeyboardEvent) {

@@ -72,7 +72,7 @@
 
       <div class="glass tag tag--left" :style="{ opacity: split && splitFrac < 0.2 ? 0.35 : 1 }">
         <span class="tag__title">{{ t('compare.original') }}</span>
-        <span class="tag__meta num">{{ containerLabel(vs.info) }} · {{ codecLabel(vs.info.codec) }} · {{ formatBytes(vs.file?.size ?? 0) }}<span class="tag__dim"> · {{ vs.info.width }} × {{ vs.info.height }}</span></span>
+        <span class="tag__meta num">{{ sourceLabel }} · {{ formatBytes(vs.file?.size ?? 0) }}<span class="tag__dim"> · {{ vs.info.width }} × {{ vs.info.height }}</span></span>
       </div>
 
       <div class="glass tag tag--right" :style="{ opacity: split && splitFrac > 0.8 ? 0.35 : 1 }">
@@ -160,8 +160,13 @@ watch(() => vs.file, () => stage.setZoom('fit'))
 
 /* What the right side shows */
 
-/** The export on hand, when it was made from the settings on screen. */
-const made = computed(() => (vs.current ? vs.made : null))
+/**
+ * The export on hand, when it was made from the settings on screen. A GIF or WebP isn't a video
+ * to play beside the original: its preview frame shows how it looks.
+ */
+const animated = computed(() => !!vs.plan?.frameRate)
+const made = computed(() => (vs.current && !animated.value ? vs.made : null))
+const madeSize = computed(() => (vs.current ? vs.made?.size ?? null : null))
 const copying = computed(() => vs.plan?.copy ?? false)
 const previewShown = computed(() => {
   const p = vs.preview
@@ -176,16 +181,23 @@ const busy = computed(() => vs.previewing || vs.exportStatus === 'running')
 
 const formatName = computed(() => formatLabel(vs.settings.format))
 const canRetry = computed(() => vs.errorKind === 'file')
+/** "MOV · H.264", or just "GIF" when the file's format and codec go by one name. */
+const sourceLabel = computed(() => {
+  if (!vs.info) return ''
+  const container = containerLabel(vs.info)
+  const codec = codecLabel(vs.info.codec)
+  return container === codec ? container : `${container} · ${codec}`
+})
 
 /** The one video couldn't open: let it go, and pick another. */
 function replace() {
   if (vs.selectedId) vs.remove(vs.selectedId)
   emit('choose')
 }
-const rightTitle = computed(() => (made.value ? `${t('video.view.exported')} · ${formatName.value}` : formatName.value))
+const rightTitle = computed(() => (madeSize.value !== null ? `${t('video.view.exported')} · ${formatName.value}` : formatName.value))
 
 const rightMeta = computed(() => {
-  if (made.value) return formatBytes(made.value.size)
+  if (madeSize.value !== null && (made.value || !vs.playing)) return formatBytes(madeSize.value)
   if (vs.playing) return t('video.view.paused')
   if (copying.value) return t('video.view.unchanged')
   if (!previewShown.value) return t('video.view.making')

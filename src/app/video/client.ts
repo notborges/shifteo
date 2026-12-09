@@ -1,5 +1,5 @@
-import type { EncodePlan, Support, VideoInfo } from './plan'
-import type { ExportResult, PreviewResult, VideoErrorCode, VideoRequest, VideoResponse } from '@/workers/video.types'
+import type { EncodePlan, Support } from './plan'
+import type { ExportResult, OpenResult, PreviewResult, VideoErrorCode, VideoRequest, VideoResponse } from '@/workers/video.types'
 
 /*
  * The page's side of the video worker: each call gets an id and a promise, and a long one can
@@ -61,7 +61,7 @@ function call<T>(body: AnyBody, onProgress?: (p: number) => void): { id: number;
 
 export const videoWorker = {
   open(clip: string, file: File) {
-    return call<VideoInfo>({ type: 'open', clip, file } satisfies Body<'open'>).done
+    return call<OpenResult>({ type: 'open', clip, file } satisfies Body<'open'>).done
   },
   /** What the encoders can make, for a clip or, with none named, in general. */
   support(clip?: string) {

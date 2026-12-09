@@ -55,3 +55,21 @@ test('exports several videos, one after another', async ({ page }) => {
   await page.locator('.shift').click()
   expect((await download).suggestedFilename()).toMatch(/\.zip$/)
 })
+
+test('opens a moving GIF as a clip and makes a GIF and an animated WebP of it', async ({ page }) => {
+  await page.goto('/video')
+  await page.locator('input[type="file"]').setInputFiles(['tests/e2e/fixtures/bouncing.gif', 'tests/e2e/fixtures/still.gif'])
+  await expect(page.locator('.info__name')).toHaveText('bouncing.gif', { timeout: 30000 })
+  // The still one is a picture: it waits on the image page.
+  await expect(page.getByRole('link', { name: /Images/ }).first()).toContainText('1')
+
+  for (const [format, ext] of [['GIF', 'gif'], ['WebP', 'webp']] as const) {
+    await page.locator('.other', { hasText: format }).click()
+    await expect(page.locator('.shift b')).toHaveText(new RegExp(`Export (${format}|again)`))
+    await page.locator('.shift').click()
+    await expect(page.locator('.shift b')).toHaveText('Download', { timeout: 60000 })
+    const download = page.waitForEvent('download')
+    await page.locator('.shift').click()
+    expect((await download).suggestedFilename()).toBe(`bouncing.${ext}`)
+  }
+})

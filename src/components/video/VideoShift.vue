@@ -70,7 +70,7 @@ import { t } from '@/i18n'
 import Icon from '../Icon.vue'
 import { useVideo } from '@/app/stores/video'
 import { bytesParts, formatBytes } from '@/app/output'
-import { formatTime } from '@/app/video/plan'
+import { formatTime, isAnimation } from '@/app/video/plan'
 import { formatLabel } from '@/app/video/labels'
 import { useTweened } from '@/app/motion'
 import { MOD, chord, onCommand } from '@/app/commands'
@@ -145,8 +145,13 @@ const buttonTitle = computed(() => {
     if (many.value) return sharing.value ? t('video.save.shareAll') : t('video.save.downloadAll')
     return sharing.value ? t('video.save.share') : t('video.save.ready')
   }
-  if (vs.pending.length > 1) return t('video.save.exportN', { n: vs.pending.length })
-  return again.value ? t('video.save.again') : t('video.save.export')
+  if (vs.pending.length > 1) {
+    return isAnimation(vs.settings.format)
+      ? t('video.save.exportNAs', { n: vs.pending.length, format: formatName.value })
+      : t('video.save.exportN', { n: vs.pending.length })
+  }
+  if (again.value) return t('video.save.again')
+  return isAnimation(vs.settings.format) ? t('video.save.exportAs', { format: formatName.value }) : t('video.save.export')
 })
 
 const buttonSub = computed(() => {

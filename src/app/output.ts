@@ -141,12 +141,12 @@ export function hasEffect(edits: ImageEdits): boolean {
   return !!edits.effect && edits.effect.kind !== 'none'
 }
 
-/** The format an item will be written in. HEIC and SVG cannot be written, so they fall back. */
+/** The format an item will be written in. HEIC, SVG and GIF cannot be written, so they fall back. */
 export function targetFormat(item: Pick<WorkItem, 'sourceFormat'>, settings: OutputSettings): ImageFormat {
   if (settings.format !== 'original') return settings.format
   const source = item.sourceFormat
   if (source === 'heic') return 'jpeg'
-  if (source === 'svg') return 'png'
+  if (source === 'svg' || source === 'gif') return 'png'
   if (source && isImageFormat(source)) return source
   return 'webp'
 }

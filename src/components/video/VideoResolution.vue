@@ -5,25 +5,47 @@
       <span class="group__aside num">{{ dims }}</span>
     </header>
 
-    <div class="switch" :class="{ 'is-off': copying }" role="radiogroup" aria-labelledby="vres-title" :style="{ '--i': index, '--n': RESOLUTIONS.length }">
+    <div class="switch" :class="{ 'is-off': copying }" role="radiogroup" aria-labelledby="vres-title" :style="{ '--i': index, '--n': offered.length }">
       <span class="switch__thumb" aria-hidden="true" />
       <button
-        v-for="r in RESOLUTIONS"
+        v-for="r in offered"
         :key="r"
-        v-tip="{ text: label(r), hint: makes(r) ? t(`video.resolution.hint.${r}`) : t('video.resolution.tooBig', { format: formatLabel(vs.settings.format) }) }"
+        v-tip="{ text: label(r), hint: makes(r) ? hintOf(r) : tooBig }"
         type="button"
         role="radio"
         class="num"
         :aria-checked="current === r"
         :aria-disabled="(!copying && fits(r) && !makes(r)) || undefined"
         :disabled="copying || (r !== 'original' && !fits(r))"
-        @click="makes(r) && vs.updateSettings({ resolution: r })"
+        @click="makes(r) && vs.updateSettings(resolutionChange(vs.settings, r))"
       >{{ label(r) }}</button>
     </div>
     <p class="note" :class="{ 'is-said': !copying && vs.capped }">{{ resolutionNote }}</p>
   </section>
 
-  <section class="sound" aria-labelledby="vsound-title">
+  <!-- GIFs and WebPs have no sound; how smoothly they move takes its place. -->
+  <section v-if="animated" class="sound" aria-labelledby="vfps-title">
+    <header class="group__head">
+      <h2 id="vfps-title" class="group__title">{{ t('video.frames.title') }}</h2>
+      <span class="group__aside num">{{ framesAside }}</span>
+    </header>
+    <div class="switch" role="radiogroup" aria-labelledby="vfps-title" :style="{ '--i': fpsIndex, '--n': FRAME_RATES.length }">
+      <span class="switch__thumb" aria-hidden="true" />
+      <button
+        v-for="f in FRAME_RATES"
+        :key="f"
+        v-tip="{ text: t('video.frames.fps', { n: f }), hint: t(`video.frames.hint.${f as 10 | 15 | 24}`) }"
+        type="button"
+        role="radio"
+        class="num"
+        :aria-checked="vs.settings.frameRate === f"
+        @click="vs.updateSettings({ frameRate: f })"
+      >{{ t('video.frames.fps', { n: f }) }}</button>
+    </div>
+    <p class="note">{{ framesNote }}</p>
+  </section>
+
+  <section v-else class="sound" aria-labelledby="vsound-title">
     <header class="group__head">
       <h2 id="vsound-title" class="group__title">{{ t('video.sound.title') }}</h2>
       <span class="group__aside">{{ audioLabel }}</span>
@@ -48,14 +70,32 @@ import { computed } from 'vue'
 import { t } from '@/i18n'
 import Icon from '../Icon.vue'
 import { useVideo } from '@/app/stores/video'
-import { RESOLUTIONS, type Resolution } from '@/app/video/plan'
+import { FRAME_RATES, animationFrames, isAnimation, resolutionChange, resolutionsOf, wantedResolution, type Resolution } from '@/app/video/plan'
 import { codecLabel, formatLabel } from '@/app/video/labels'
 
 const vs = useVideo()
 
 const copying = computed(() => vs.plan?.copy ?? false)
-const current = computed<Resolution>(() => (copying.value ? 'original' : vs.settings.resolution))
-const index = computed(() => RESOLUTIONS.indexOf(current.value))
+const animated = computed(() => isAnimation(vs.settings.format))
+const offered = computed(() => resolutionsOf(vs.settings.format))
+/* A size as big as the clip or bigger makes it at its own size, so that's what's shown chosen. */
+const current = computed<Resolution>(() => {
+  const wanted = wantedResolution(vs.settings)
+  return copying.value || !fits(wanted) ? 'original' : wanted
+})
+const index = computed(() => offered.value.indexOf(current.value))
+
+const hintOf = (r: Resolution) => (animated.value ? t(`video.resolution.animHint.${r as 'original' | 480 | 360 | 240}`) : t(`video.resolution.hint.${r}`))
+const tooBig = computed(() => (animated.value ? t('video.resolution.tooBigAnim', { format: formatLabel(vs.settings.format) }) : t('video.resolution.tooBig', { format: formatLabel(vs.settings.format) })))
+
+/* Frames a second, for an animation */
+const fpsIndex = computed(() => Math.max(0, FRAME_RATES.indexOf(vs.settings.frameRate)))
+const framesAside = computed(() => (vs.plan?.frameRate ? t('video.frames.count', { n: animationFrames(vs.plan) }) : ''))
+const framesNote = computed(() => {
+  const plan = vs.plan
+  if (plan && plan.frameRate < vs.settings.frameRate) return t('video.frames.capped', { n: plan.frameRate })
+  return t('video.frames.note')
+})
 
 /** A resolution as big as the video or bigger would change nothing. */
 function fits(r: Resolution): boolean {
@@ -73,11 +113,12 @@ const resolutionNote = computed(() => {
   if (copying.value) return t('video.resolution.copyNote')
   if (vs.capped && vs.info) {
     const from = vs.capped.from === 'original' ? `${Math.min(vs.info.width, vs.info.height)}p` : label(vs.capped.from)
+    if (animated.value) return t('video.resolution.cappedAnim', { format: formatLabel(vs.settings.format), from })
     return vs.capped.failed
       ? t('video.resolution.cappedFailed', { from })
       : t('video.resolution.capped', { format: formatLabel(vs.settings.format), from })
   }
-  return t(`video.resolution.hint.${current.value}`)
+  return hintOf(current.value)
 })
 
 function label(r: Resolution): string {

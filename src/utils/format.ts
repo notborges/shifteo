@@ -48,6 +48,8 @@ export function inferOriginalImageFormat(file: File): OriginalImageFormat | null
       return 'tiff'
     case 'ico':
       return 'ico'
+    case 'gif':
+      return 'gif'
     default:
       return null
   }

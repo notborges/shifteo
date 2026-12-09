@@ -6,6 +6,7 @@ import { downloadFile, uniqueName } from '@/utils/file'
 import { VideoError, videoWorker } from '@/app/video/client'
 import {
   canCopyVideo,
+  encodersAvailable,
   estimateBytes,
   fitToDevice,
   formatsAvailable,
@@ -17,6 +18,9 @@ import {
   retryBitrate,
   smallerResolution,
   videoFilename,
+  VIDEO_FORMATS,
+  wantedResolution,
+  withResolution,
   type EncodePlan,
   type Resolution,
   type Support,
@@ -52,6 +56,12 @@ interface Preview {
   look: string
   time: number
 }
+
+/**
+ * Bytes per pixel of an animation's frame, measured from a preview: by clip and look, and the last
+ * one measured for each look, for clips without their own yet.
+ */
+type Densities = Record<string, number>
 
 interface Made {
   file: File
@@ -111,6 +121,7 @@ interface VideoState {
   retrying: boolean
   startedAt: number
   exportError: string
+  densities: Densities
 }
 
 let previewTimer: ReturnType<typeof setTimeout> | null = null
@@ -119,6 +130,7 @@ let exportJob: { id: number; clip: string } | null = null
 let cancelled = false
 let wakeLock: { release(): Promise<void> } | null = null
 let nextClip = 0
+let measuring = false
 
 /** Keep the screen on while exporting: a locked phone stops the page, and the export with it. */
 async function holdScreen(on: boolean) {
@@ -136,7 +148,20 @@ async function holdScreen(on: boolean) {
 
 /** The parts of a plan that change how a frame looks. */
 function lookKey(plan: EncodePlan): string {
+  if (plan.frameRate) return `${plan.videoCodec}:${plan.width}x${plan.height}:q${plan.quality}`
   return plan.copy ? 'copy' : `${plan.videoCodec}:${plan.width}x${plan.height}:${plan.videoBitrate}`
+}
+
+/** What an animation's density depends on, apart from the picture. */
+function densityKey(plan: EncodePlan): string {
+  return `${plan.videoCodec}:q${plan.quality}`
+}
+
+/** A clip's file size to expect, with what its previews have measured for animations. */
+function estimateFor(densities: Densities, clip: Clip, plan: EncodePlan): number | null {
+  if (!plan.frameRate) return estimateBytes(plan)
+  const key = densityKey(plan)
+  return estimateBytes(plan, densities[`${clip.id}:${key}`] ?? densities[`*:${key}`] ?? null)
 }
 
 /** Why a video can't be read, naming its codec and what to do about it. */
@@ -164,7 +189,7 @@ function isCancel(error: unknown): boolean {
 /** The settings one clip is made with: the shared ones, at a size this device can make for it. */
 function settingsFor(settings: VideoSettings, clip: Clip): VideoSettings {
   if (!clip.info) return settings
-  return { ...settings, resolution: resolutionFor(clip.info, settings, clip.support, clip.cap) }
+  return withResolution(settings, resolutionFor(clip.info, settings, clip.support, clip.cap))
 }
 
 function planFor(settings: VideoSettings, clip: Clip): EncodePlan | null {
@@ -252,7 +277,8 @@ export const useVideo = defineStore('video', {
     run: { index: 0, total: 0 },
     retrying: false,
     startedAt: 0,
-    exportError: ''
+    exportError: '',
+    densities: {}
   }),
 
   getters: {
@@ -306,8 +332,8 @@ export const useVideo = defineStore('video', {
     look(): string {
       return this.plan ? lookKey(this.plan) : ''
     },
-    estimate(): number | null {
-      return this.plan ? estimateBytes(this.plan) : null
+    estimate(state): number | null {
+      return this.clip && this.plan ? estimateFor(state.densities, this.clip, this.plan) : null
     },
     /** The clip on screen's export matches the settings on screen. */
     current(state): boolean {
@@ -326,18 +352,19 @@ export const useVideo = defineStore('video', {
     /** The formats to offer: HEVC only where the device makes it. */
     formats(): VideoFormat[] {
       const made = formatsAvailable(this.support)
-      return this.support ? (['mp4', 'hevc', 'webm'] as VideoFormat[]).filter(f => f !== 'hevc' || made.includes(f)) : ['mp4', 'webm']
+      return this.support ? VIDEO_FORMATS.filter(f => f !== 'hevc' || made.includes(f)) : ['mp4', 'webm', 'gif', 'webp']
     },
     /** The clip on screen is made smaller than the chosen size, and why. */
     capped(state): { from: Resolution; to: Resolution; failed: boolean } | null {
       const clip = this.clip
       if (!clip?.info || clip.status !== 'ready' || state.settings.qualityMode === 'copy') return null
-      const to = settingsFor(state.settings, clip).resolution
-      if (to === state.settings.resolution) return null
+      const wanted = wantedResolution(state.settings)
+      const to = wantedResolution(settingsFor(state.settings, clip))
+      if (to === wanted) return null
       const a = outputSize(clip.info, to)
-      const b = outputSize(clip.info, state.settings.resolution)
+      const b = outputSize(clip.info, wanted)
       if (a.width === b.width && a.height === b.height) return null
-      return { from: state.settings.resolution, to, failed: clip.cap === to }
+      return { from: wanted, to, failed: clip.cap === to }
     },
     trimmed(): boolean {
       return !!this.info && (this.trim.start > 0.05 || this.trim.end < this.info.duration - 0.05)
@@ -363,7 +390,7 @@ export const useVideo = defineStore('video', {
         if (clip.status !== 'ready') continue
         before += clip.file.size
         length += seconds(clip)
-        const size = isCurrent(state.settings, clip) ? clip.made!.size : estimateBytes(planFor(state.settings, clip)!)
+        const size = isCurrent(state.settings, clip) ? clip.made!.size : estimateFor(state.densities, clip, planFor(state.settings, clip)!)
         after = after === null || size === null ? null : after + size
       }
       return { before, after, length }
@@ -372,7 +399,7 @@ export const useVideo = defineStore('video', {
     pendingEstimate(state): number | null {
       let sum = 0
       for (const clip of this.pending) {
-        const size = estimateBytes(planFor(state.settings, clip)!)
+        const size = estimateFor(state.densities, clip, planFor(state.settings, clip)!)
         if (size === null) return null
         sum += size
       }
@@ -383,7 +410,7 @@ export const useVideo = defineStore('video', {
       return (clip: Clip): { size: number | null; made: boolean } => {
         if (isCurrent(state.settings, clip)) return { size: clip.made!.size, made: true }
         const plan = planFor(state.settings, clip)
-        return { size: plan ? estimateBytes(plan) : null, made: false }
+        return { size: plan ? estimateFor(state.densities, clip, plan) : null, made: false }
       }
     }
   },
@@ -463,7 +490,7 @@ export const useVideo = defineStore('video', {
         return
       }
       try {
-        const info = await videoWorker.open(id, clip.file)
+        const { info, proxy } = await videoWorker.open(id, clip.file)
         const support = await videoWorker.support(id)
         const live = this.find(id)
         if (!live) return
@@ -471,7 +498,8 @@ export const useVideo = defineStore('video', {
         live.support = support
         live.trim = { start: 0, end: info.duration }
         live.time = Math.min(info.duration / 3, 3)
-        live.url = URL.createObjectURL(live.file)
+        // A GIF plays from the video made of it when it opened.
+        live.url = URL.createObjectURL(proxy ?? live.file)
         // A format this browser can't decode still opens, to say so plainly.
         if (!info.canDecode) {
           this.fail(live, t('video.errors.openFailed'), cantDecode(info.codec))
@@ -483,10 +511,10 @@ export const useVideo = defineStore('video', {
         }
         live.status = 'ready'
         this.fitFormat(support, info)
-        if (this.settings.qualityMode === 'copy' && !canCopyVideo(info, this.settings.format) && formatsAvailable(support).length) {
+        if (this.settings.qualityMode === 'copy' && !canCopyVideo(info, this.settings.format) && encodersAvailable(support).length) {
           this.settings.qualityMode = 'quality'
         }
-        if (!formatsAvailable(support).length) useToastStore().error(t('video.errors.copyOnlyTitle'), t('video.errors.copyOnly'))
+        if (!encodersAvailable(support).length) useToastStore().error(t('video.errors.copyOnlyTitle'), t('video.errors.copyOnly'))
         void this.loadThumb(id)
         if (this.selectedId === id) {
           this.playable = true
@@ -703,6 +731,10 @@ export const useVideo = defineStore('video', {
         }
         this.preview?.bitmap.close()
         this.preview = { bitmap: markRaw(result.frame), clip: clip.id, look, time: result.time }
+        if (plan.frameRate && result.bytes) {
+          this.recordDensity(clip.id, plan, result.bytes)
+          void this.measureOthers()
+        }
       } catch (error) {
         if (isCancel(error)) return
         console.warn('[Shifteo] Preview failed', error)
@@ -716,13 +748,42 @@ export const useVideo = defineStore('video', {
       }
     },
 
+    recordDensity(id: string, plan: EncodePlan, bytes: number) {
+      const density = bytes / (plan.width * plan.height)
+      const key = densityKey(plan)
+      this.densities[`${id}:${key}`] = density
+      this.densities[`*:${key}`] = density
+    },
+
+    /**
+     * An animation weighs what its pictures make it weigh: one frame of each other clip is made too,
+     * quietly, so every clip's size is from its own pictures and not a guess.
+     */
+    async measureOthers() {
+      if (measuring) return
+      measuring = true
+      try {
+        for (const clip of this.ready) {
+          const plan = planFor(this.settings, clip)
+          if (!plan?.frameRate || this.exportStatus === 'running') break
+          if (this.densities[`${clip.id}:${densityKey(plan)}`] !== undefined) continue
+          const result = await videoWorker.preview(clip.id, clip.time, plan).done.catch(() => null)
+          result?.frame.close()
+          if (result?.bytes && this.find(clip.id)) this.recordDensity(clip.id, plan, result.bytes)
+        }
+      } finally {
+        measuring = false
+      }
+    },
+
     /**
      * Hardware encoders can refuse a size they said they'd take. Make this clip at the next size
      * down from now on; false when there's no smaller one.
      */
     capAfterFailure(id: string, plan: EncodePlan): boolean {
       const clip = this.find(id)
-      if (!clip?.info) return false
+      // Animations are made here, frame by frame, with no encoder to give up.
+      if (!clip?.info || plan.frameRate) return false
       const smaller = smallerResolution(clip.info, plan, clip.support?.video[this.settings.format] ?? [])
       if (!smaller) return false
       clip.cap = smaller
@@ -824,7 +885,7 @@ export const useVideo = defineStore('video', {
           this.retrying = false
           let result = await this.runExport(clip.id, plan, name, onProgress)
           const target = this.settings.targetMB * 1e6
-          if (this.settings.qualityMode === 'size' && !plan.copy && result.file.size > target && !cancelled) {
+          if (this.settings.qualityMode === 'size' && !plan.copy && !plan.frameRate && result.file.size > target && !cancelled) {
             this.retrying = true
             onProgress(0)
             result = await this.runExport(clip.id, { ...plan, videoBitrate: retryBitrate(plan, result.file.size, target) }, name, onProgress)

@@ -4,6 +4,7 @@ import {
   BufferSource,
   BufferTarget,
   CanvasSink,
+  CanvasSource,
   Conversion,
   ConversionCanceledError,
   Input,
@@ -19,8 +20,25 @@ import {
   type StreamTargetChunk,
   type Target
 } from 'mediabunny'
-import { RESOLUTIONS, VIDEO_FORMATS, bitrateFor, codecOf, outputSize, type AudioInfo, type EncodePlan, type Resolution, type Support, type VideoFormat, type VideoInfo } from '@/app/video/plan'
-import type { VideoErrorCode, VideoRequest, VideoResponse } from './video.types'
+import {
+  ANIMATION_RESOLUTIONS,
+  ENCODED_FORMATS,
+  MAX_ANIMATION_AREA,
+  VIDEO_MIME,
+  VIDEO_RESOLUTIONS,
+  bitrateFor,
+  codecOf,
+  outputSize,
+  type AudioInfo,
+  type EncodePlan,
+  type Resolution,
+  type Support,
+  type VideoCodecOut,
+  type VideoFormat,
+  type VideoInfo
+} from '@/app/video/plan'
+import { frameDurations, gifWriter, isGifBytes, readGif, webpStill, webpWriter, type AnimationWriter } from './animation'
+import type { OpenResult, PreviewResult, VideoErrorCode, VideoRequest, VideoResponse } from './video.types'
 
 /*
  * Video runs here, off the page, with Mediabunny reading each file in pieces and the browser's own
@@ -49,8 +67,8 @@ interface Clip {
 const clips = new Map<string, Clip>()
 /** Frames for the screen come from one clip at a time: a sink holds full-size canvases. */
 let sink: { clip: string; sink: CanvasSink } | null = null
-/** Running conversions by request id, so they can be cancelled. */
-const running = new Map<number, Conversion>()
+/** Running conversions and animations by request id, so they can be cancelled. */
+const running = new Map<number, { cancel(): Promise<void> }>()
 let previewId: number | null = null
 
 /** Frames for the screen are drawn no bigger than this on their long side. */
@@ -98,9 +116,12 @@ function reply(message: VideoResponse, transfer: Transferable[] = []) {
   self.postMessage(message, { transfer })
 }
 
-async function open(id: string, file: File): Promise<VideoInfo> {
+async function open(id: string, file: File): Promise<OpenResult> {
   close(id)
-  const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS })
+  const head = new Uint8Array(await file.slice(0, 6).arrayBuffer())
+  // A GIF is made into a video first, so everything else works on it as on any video.
+  const gif = isGifBytes(head) ? await gifToVideo(file) : null
+  const input = new Input({ source: new BlobSource(gif?.video ?? file), formats: ALL_FORMATS })
   try {
     if (!(await input.canRead())) throw new Failure('unreadable')
     const video = await input.getPrimaryVideoTrack()
@@ -143,12 +164,72 @@ async function open(id: string, file: File): Promise<VideoInfo> {
       audio,
       container: format.name
     }
+    if (gif) {
+      Object.assign(info, {
+        codec: 'gif',
+        container: 'GIF',
+        fps: Math.round((gif.frames / Math.max(0.01, duration)) * 100) / 100,
+        videoBitrate: Math.round((file.size * 8) / Math.max(0.01, duration))
+      })
+    }
     clips.set(id, { input, track: video, info, exportName: null })
-    return info
+    return { info, proxy: gif?.video ?? null }
   } catch (error) {
     input.dispose()
     throw error
   }
+}
+
+/**
+ * A GIF as a video, nearly as sharp as the GIF itself: each frame drawn over white (video has no
+ * see-through parts) and held for as long as the GIF holds it.
+ */
+async function gifToVideo(file: File): Promise<{ video: Blob; frames: number }> {
+  let gif
+  try {
+    gif = readGif(new Uint8Array(await file.arrayBuffer()))
+  } catch {
+    throw new Failure('unreadable')
+  }
+  if (!gif.count || !gif.width || !gif.height) throw new Failure('unreadable')
+  const size = outputSize(gif, 'original')
+  const duration = gif.delays.reduce((a, b) => a + b, 0) / 1000
+  const fps = gif.count / Math.max(0.01, duration)
+  let codec: VideoCodecOut | 'vp8' | null = null
+  for (const c of ['avc', 'vp9', 'vp8'] as const) {
+    if (await canEncodeVideo(c, { ...size, bitrate: 1e6 }).catch(() => false)) {
+      codec = c
+      break
+    }
+  }
+  if (!codec) throw new Failure('cant-encode')
+
+  const canvas = new OffscreenCanvas(size.width, size.height)
+  const ctx = canvas.getContext('2d')!
+  const layer = new OffscreenCanvas(gif.width, gif.height)
+  const layerCtx = layer.getContext('2d')!
+  const target = new BufferTarget()
+  const output = new Output({ format: codec === 'avc' ? new Mp4OutputFormat() : new WebMOutputFormat(), target })
+  const bitrate = Math.max(2e6, bitrateFor(95, size.width, size.height, Math.min(fps, 60), codec === 'vp8' ? 'avc' : codec))
+  // A key frame every second keeps moving around the clip quick.
+  const source = new CanvasSource(canvas, { codec, bitrate: new Quality({ bitrate }), keyFrameInterval: 1 })
+  output.addVideoTrack(source)
+  await output.start()
+  let at = 0
+  let i = 0
+  for (const rgba of gif.frames()) {
+    layerCtx.putImageData(new ImageData(rgba, gif.width, gif.height), 0, 0)
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(0, 0, size.width, size.height)
+    ctx.drawImage(layer, 0, 0, size.width, size.height)
+    const d = gif.delays[i++]!
+    await source.add(at / 1000, d / 1000)
+    at += d
+  }
+  source.close()
+  await output.finalize()
+  if (!target.buffer) throw new Failure('failed')
+  return { video: new Blob([target.buffer], { type: codec === 'avc' ? 'video/mp4' : 'video/webm' }), frames: gif.count }
 }
 
 /** The full-size frame source for a clip, made when it's first needed; the last clip's goes. */
@@ -165,7 +246,7 @@ function sinkFor(id: string): CanvasSink {
 
 /** Ask the encoders, without encoding anything, whether they can make a size. Never throws. */
 async function encodes(format: VideoFormat, size: { width: number; height: number }, fps: number): Promise<boolean> {
-  const codec = codecOf(format)
+  const codec = codecOf(format) as VideoCodecOut
   const bitrate = Math.max(100_000, bitrateFor(60, size.width, size.height, fps, codec))
   try {
     return await canEncodeVideo(codec, { ...size, quality: new Quality({ bitrate }), frameRate: Math.min(fps || 30, 120) })
@@ -181,11 +262,20 @@ async function encodes(format: VideoFormat, size: { width: number; height: numbe
 async function support(id?: string): Promise<Support> {
   const opened = id ? clipOf(id).info : null
   const info = opened ?? { width: 1920, height: 1080, fps: 30 }
-  const sizes: Resolution[] = opened ? RESOLUTIONS : ['original']
-  const video = Object.fromEntries(await Promise.all(VIDEO_FORMATS.map(async (format) => {
+  const sizes: Resolution[] = opened ? VIDEO_RESOLUTIONS : ['original']
+  const video = Object.fromEntries(await Promise.all(ENCODED_FORMATS.map(async (format) => {
     const ok = await Promise.all(sizes.map(r => encodes(format, outputSize(info, r), info.fps)))
     return [format, sizes.filter((_, i) => ok[i])] as const
   }))) as Record<VideoFormat, Resolution[]>
+  // Animations need no encoder, only memory: they're offered up to a size that's sensible to send.
+  const animation = opened
+    ? ANIMATION_RESOLUTIONS.filter((r) => {
+        const size = outputSize(info, r)
+        return size.width * size.height <= MAX_ANIMATION_AREA
+      })
+    : ANIMATION_RESOLUTIONS
+  video.gif = animation
+  video.webp = animation
   const [aac, opus] = await Promise.all((['aac', 'opus'] as const).map(c => canEncodeAudio(c, { quality: new Quality({ bitrate: 128_000 }) }).catch(() => false)))
   return { video, audio: { aac: !!aac, opus: !!opus } }
 }
@@ -237,7 +327,7 @@ function outputFormat(plan: EncodePlan) {
 function videoOptions(plan: EncodePlan): ConversionVideoOptions {
   if (plan.copy) return {}
   return {
-    codec: plan.videoCodec,
+    codec: plan.videoCodec as VideoCodecOut,
     width: plan.width,
     height: plan.height,
     fit: 'fill',
@@ -298,10 +388,17 @@ async function convert(id: number, clip: Clip, output: Output, plan: EncodePlan,
  * The paused frame as the export would make it: a second before it is encoded too, so the
  * encoder has settled into its rate the way it will have in the real file.
  */
-async function preview(id: number, clipId: string, time: number, plan: EncodePlan) {
+async function preview(id: number, clipId: string, time: number, plan: EncodePlan): Promise<PreviewResult> {
   if (previewId !== null) await running.get(previewId)?.cancel()
   previewId = id
   const clip = clipOf(clipId)
+  if (plan.frameRate) {
+    try {
+      return await previewAnimation(clip, time, plan)
+    } finally {
+      if (previewId === id) previewId = null
+    }
+  }
   const lead = 1
   const start = Math.max(0, time - lead)
   const end = Math.min(clip.info.duration, Math.max(time + 0.1, start + 0.2))
@@ -358,9 +455,66 @@ async function diskTarget(clip: Clip, name: string): Promise<{ target: Target; f
   }
 }
 
+/** A frame of a clip at the plan's size, as pixels. */
+function pixelsOf(canvas: HTMLCanvasElement | OffscreenCanvas, width: number, height: number): ImageData {
+  return (canvas as OffscreenCanvas).getContext('2d')!.getImageData(0, 0, width, height)
+}
+
+/** The paused frame as it will look in the GIF or WebP, and what it weighs there. */
+async function previewAnimation(clip: Clip, time: number, plan: EncodePlan): Promise<PreviewResult> {
+  if (!clip.info.canDecode) throw new Failure('cant-decode')
+  const sink = new CanvasSink(clip.track, { width: plan.width, height: plan.height, fit: 'fill', poolSize: 0 })
+  const wrapped = await sink.getCanvas(Math.max(0, time))
+  if (!wrapped) throw new Failure('failed')
+  const pixels = pixelsOf(wrapped.canvas, plan.width, plan.height)
+  let file: Blob
+  if (plan.container === 'gif') {
+    const writer = gifWriter(plan.quality)
+    await writer.add(pixels, 100)
+    file = new Blob(writer.finish(), { type: 'image/gif' })
+  } else {
+    file = new Blob([await webpStill(pixels, plan.quality)], { type: 'image/webp' })
+  }
+  return { frame: await createImageBitmap(file), time, bytes: file.size }
+}
+
+/** A GIF or animated WebP, made from frames taken from the clip at the plan's rate. */
+async function exportAnimation(id: number, clip: Clip, plan: EncodePlan, name: string) {
+  if (!clip.info.canDecode) throw new Failure('cant-decode')
+  const { width, height, frameRate } = plan
+  const seconds = Math.max(0.05, plan.trim.end - plan.trim.start)
+  const durations = frameDurations(seconds, frameRate, plan.container === 'gif' ? 10 : 1)
+  const times = durations.map((_, i) => plan.trim.start + i / frameRate)
+  const sink = new CanvasSink(clip.track, { width, height, fit: 'fill', poolSize: 1 })
+  const writer: AnimationWriter = plan.container === 'gif' ? gifWriter(plan.quality) : await webpWriter(plan.quality)
+  let cancelled = false
+  running.set(id, { cancel: async () => { cancelled = true } })
+  try {
+    let i = 0
+    let last: ImageData | null = null
+    let reported = 0
+    for await (const wrapped of sink.canvasesAtTimestamps(times)) {
+      if (cancelled) throw new Failure('cancelled')
+      const pixels: ImageData | null = wrapped ? pixelsOf(wrapped.canvas, width, height) : last
+      if (pixels) await writer.add(pixels, durations[i]!)
+      last = pixels
+      i++
+      const p = i / durations.length
+      if (p - reported >= 0.005 || i === durations.length) {
+        reported = p
+        reply({ id, progress: p })
+      }
+    }
+  } finally {
+    running.delete(id)
+  }
+  return { file: new File(writer.finish(), name, { type: VIDEO_MIME[plan.container] }), droppedAudio: false }
+}
+
 async function exportFile(id: number, clipId: string, plan: EncodePlan, name: string) {
   const clip = clipOf(clipId)
-  const mime = plan.container === 'webm' ? 'video/webm' : 'video/mp4'
+  if (plan.frameRate) return exportAnimation(id, clip, plan, name)
+  const mime = VIDEO_MIME[plan.container]
   const disk = await diskTarget(clip, name)
   const memory = disk ? null : new BufferTarget()
   const output = new Output({ format: outputFormat(plan), target: disk?.target ?? memory! })
@@ -372,6 +526,7 @@ async function exportFile(id: number, clipId: string, plan: EncodePlan, name: st
 
 function failureOf(error: unknown): { code: VideoErrorCode; message: string } {
   if (error instanceof ConversionCanceledError) return { code: 'cancelled', message: 'cancelled' }
+  if (error instanceof Failure && error.code === 'cancelled') return { code: 'cancelled', message: 'cancelled' }
   if (error instanceof Failure) return { code: error.code, message: error.message }
   const message = error instanceof Error ? error.message : String(error)
   return { code: /decod/i.test(message) ? 'cant-decode' : /encod/i.test(message) ? 'cant-encode' : 'failed', message }

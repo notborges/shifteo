@@ -3,13 +3,16 @@
  * resolution, the bitrate for a quality or a file size, and the file size to expect.
  */
 
-export type VideoContainer = 'mp4' | 'webm'
+export type VideoContainer = 'mp4' | 'webm' | 'gif' | 'webp'
 /** What the person picks: a container and the picture codec that goes in it. */
-export type VideoFormat = 'mp4' | 'hevc' | 'webm'
+export type VideoFormat = 'mp4' | 'hevc' | 'webm' | 'gif' | 'webp'
+/** Moving images with no sound, made frame by frame here instead of by a video encoder. */
+export type AnimationFormat = 'gif' | 'webp'
 export type VideoCodecOut = 'avc' | 'hevc' | 'vp9'
+export type OutputCodec = VideoCodecOut | AnimationFormat
 export type VideoQualityMode = 'quality' | 'size' | 'copy'
 /** The short side of the picture, so a phone's tall video at "720p" is 720 wide. */
-export type Resolution = 'original' | 1080 | 720 | 480
+export type Resolution = 'original' | 1080 | 720 | 480 | 360 | 240
 
 export interface VideoSettings {
   format: VideoFormat
@@ -20,6 +23,10 @@ export interface VideoSettings {
   targetMB: number
   resolution: Resolution
   sound: boolean
+  /** An animation's size, kept apart: a GIF is made much smaller than a video. */
+  animResolution: Resolution
+  /** An animation's frames per second */
+  frameRate: number
 }
 
 export const DEFAULT_VIDEO_SETTINGS: VideoSettings = {
@@ -28,19 +35,64 @@ export const DEFAULT_VIDEO_SETTINGS: VideoSettings = {
   qualityMode: 'quality',
   targetMB: 25,
   resolution: 'original',
-  sound: true
+  sound: true,
+  animResolution: 360,
+  frameRate: 15
 }
 
-export const RESOLUTIONS: Resolution[] = ['original', 1080, 720, 480]
+/** Every resolution, biggest first */
+export const RESOLUTIONS: Resolution[] = ['original', 1080, 720, 480, 360, 240]
+export const VIDEO_RESOLUTIONS: Resolution[] = ['original', 1080, 720, 480]
+export const ANIMATION_RESOLUTIONS: Resolution[] = ['original', 480, 360, 240]
+export const FRAME_RATES = [10, 15, 24]
 /** In the order they're offered, and fallen back to. */
-export const VIDEO_FORMATS: VideoFormat[] = ['mp4', 'hevc', 'webm']
+export const VIDEO_FORMATS: VideoFormat[] = ['mp4', 'hevc', 'webm', 'gif', 'webp']
+/** The formats made by the device's video encoders, which it may not have. */
+export const ENCODED_FORMATS: VideoFormat[] = ['mp4', 'hevc', 'webm']
+/**
+ * The most pixels an animation's frame may have. Animations are made frame by frame in memory and
+ * a GIF of a big picture weighs far more than anyone wants to send.
+ */
+export const MAX_ANIMATION_AREA = 1280 * 720
+
+export function isAnimation(format: VideoFormat): format is AnimationFormat {
+  return format === 'gif' || format === 'webp'
+}
+
+/** The resolutions offered for a format. */
+export function resolutionsOf(format: VideoFormat): Resolution[] {
+  return isAnimation(format) ? ANIMATION_RESOLUTIONS : VIDEO_RESOLUTIONS
+}
+
+/** The resolution chosen for the format on screen. */
+export function wantedResolution(settings: VideoSettings): Resolution {
+  return isAnimation(settings.format) ? settings.animResolution : settings.resolution
+}
+
+/** The settings with the resolution for their format set to `r`. */
+export function withResolution(settings: VideoSettings, r: Resolution): VideoSettings {
+  return isAnimation(settings.format) ? { ...settings, animResolution: r } : { ...settings, resolution: r }
+}
+
+/** The change that picks resolution `r` for the format on screen. */
+export function resolutionChange(settings: VideoSettings, r: Resolution): Partial<VideoSettings> {
+  return isAnimation(settings.format) ? { animResolution: r } : { resolution: r }
+}
 
 export function containerOf(format: VideoFormat): VideoContainer {
+  if (isAnimation(format)) return format
   return format === 'webm' ? 'webm' : 'mp4'
 }
 
-export function codecOf(format: VideoFormat): VideoCodecOut {
+export function codecOf(format: VideoFormat): OutputCodec {
+  if (isAnimation(format)) return format
   return format === 'webm' ? 'vp9' : format === 'hevc' ? 'hevc' : 'avc'
+}
+
+/** Colours in each frame of a GIF for a quality from 1 to 100. */
+export function gifColors(quality: number): number {
+  const q = Math.max(1, Math.min(100, quality))
+  return Math.round(16 + ((q - 1) / 99) * 240)
 }
 
 /** What this device's encoders can make, found out by asking them. */
@@ -92,11 +144,15 @@ export interface EncodePlan {
   container: VideoContainer
   /** Re-encode the picture, or copy it as it is. */
   copy: boolean
-  videoCodec: VideoCodecOut
+  videoCodec: OutputCodec
   width: number
   height: number
   /** Bits per second for the picture */
   videoBitrate: number
+  /** An animation's frames per second; 0 for video */
+  frameRate: number
+  /** An animation's quality, 1–100: colours for a GIF, the encoder's quality for WebP */
+  quality: number
   audio: 'drop' | 'copy' | 'encode'
   audioCodec: 'aac' | 'opus'
   audioBitrate: number
@@ -111,7 +167,9 @@ const SIZE_MARGIN = 0.95
 /** Codecs each container takes as they are, without re-encoding. */
 const COPYABLE: Record<VideoContainer, { video: string[]; audio: string[] }> = {
   mp4: { video: ['avc', 'hevc'], audio: ['aac'] },
-  webm: { video: ['vp8', 'vp9', 'av1'], audio: ['opus', 'vorbis'] }
+  webm: { video: ['vp8', 'vp9', 'av1'], audio: ['opus', 'vorbis'] },
+  gif: { video: [], audio: [] },
+  webp: { video: [], audio: [] }
 }
 
 export function canCopyVideo(info: VideoInfo, format: VideoFormat): boolean {
@@ -134,14 +192,14 @@ export function outputSize(info: Pick<VideoInfo, 'width' | 'height'>, resolution
   return { width: even(info.width * k), height: even(info.height * k) }
 }
 
-const CODEC_EFFICIENCY: Record<VideoCodecOut, number> = { avc: 1, vp9: 0.7, hevc: 0.65 }
+const CODEC_EFFICIENCY: Record<OutputCodec, number> = { avc: 1, vp9: 0.7, hevc: 0.65, gif: 1, webp: 1 }
 
 /**
  * Bits per second for a quality from 1 to 100. Quality sets bits per pixel per frame, from very
  * soft to nearly untouched, on a curve so each step looks about as big as the last. Frame rate
  * counts for less than its share: at 60 fps each frame differs less from the one before.
  */
-export function bitrateFor(quality: number, width: number, height: number, fps: number, codec: VideoCodecOut): number {
+export function bitrateFor(quality: number, width: number, height: number, fps: number, codec: OutputCodec): number {
   const q = Math.max(1, Math.min(100, quality))
   const bpp = 0.02 * 16 ** ((q - 1) / 99)
   const rate = Math.max(1, Math.min(fps || 30, 120))
@@ -165,7 +223,7 @@ export function bitrateForSize(targetBytes: number, seconds: number, audioBitrat
  * The most a size target spends on the picture: about what the original had, scaled to the new
  * size. A roomy target shouldn't make the file bigger than the one it came from.
  */
-export function sizeCeiling(info: VideoInfo, size: { width: number; height: number }, codec: VideoCodecOut): number {
+export function sizeCeiling(info: VideoInfo, size: { width: number; height: number }, codec: OutputCodec): number {
   const high = bitrateFor(90, size.width, size.height, info.fps, codec)
   return Math.min(high, sourceCeiling(info, size, codec))
 }
@@ -177,7 +235,7 @@ const DENSE = new Set(['hevc', 'vp9', 'av1'])
  * The bitrate past which re-encoding adds bytes and no detail: the original's own, scaled to the
  * new picture size, with room for H.264 needing more than the denser codecs.
  */
-export function sourceCeiling(info: VideoInfo, size: { width: number; height: number }, codec: VideoCodecOut): number {
+export function sourceCeiling(info: VideoInfo, size: { width: number; height: number }, codec: OutputCodec): number {
   if (!info.videoBitrate) return Infinity
   const scaled = info.videoBitrate * ((size.width * size.height) / (info.width * info.height))
   const denseIn = !!info.codec && DENSE.has(info.codec)
@@ -188,7 +246,7 @@ export function sourceCeiling(info: VideoInfo, size: { width: number; height: nu
 
 /** True when a size target is bigger than the export needs. */
 export function targetRoomy(info: VideoInfo, settings: VideoSettings, trim: Trim, support?: Support | null): boolean {
-  if (settings.qualityMode !== 'size') return false
+  if (settings.qualityMode !== 'size' || isAnimation(settings.format)) return false
   const size = outputSize(info, settings.resolution)
   const audio = audioOut(info, settings, support)
   return bitrateForSize(settings.targetMB * 1e6, Math.max(0.1, trim.end - trim.start), audio.bitrate) > sizeCeiling(info, size, codecOf(settings.format))
@@ -220,6 +278,7 @@ function audioOut(info: VideoInfo, settings: VideoSettings, support?: Support | 
 }
 
 export function planExport(info: VideoInfo, settings: VideoSettings, trim: Trim, support?: Support | null): EncodePlan {
+  if (isAnimation(settings.format)) return planAnimation(info, settings, trim)
   const codec = codecOf(settings.format)
   const copy = settings.qualityMode === 'copy' && canCopyVideo(info, settings.format)
   const size = copy ? { width: info.width, height: info.height } : outputSize(info, settings.resolution)
@@ -243,14 +302,55 @@ export function planExport(info: VideoInfo, settings: VideoSettings, trim: Trim,
     audioCodec: audio.codec,
     audioBitrate: audio.bitrate,
     audioReason: audio.reason,
+    frameRate: 0,
+    quality: settings.quality,
     trim: { start: trim.start, end: trim.end }
   }
 }
 
+/** A GIF or animated WebP: no sound, a few frames a second, the quality as it's set. */
+function planAnimation(info: VideoInfo, settings: VideoSettings, trim: Trim): EncodePlan {
+  const format = settings.format as AnimationFormat
+  return {
+    container: format,
+    copy: false,
+    videoCodec: format,
+    ...outputSize(info, settings.animResolution),
+    videoBitrate: 0,
+    audio: 'drop',
+    audioCodec: 'aac',
+    audioBitrate: 0,
+    audioReason: null,
+    // Never more frames than the original has.
+    frameRate: Math.min(settings.frameRate, Math.max(1, Math.round(info.fps || 30))),
+    quality: settings.quality,
+    trim: { start: trim.start, end: trim.end }
+  }
+}
+
+/** How many frames an animation will have. */
+export function animationFrames(plan: EncodePlan): number {
+  return Math.max(1, Math.ceil((plan.trim.end - plan.trim.start) * plan.frameRate - 1e-6))
+}
+
+/**
+ * Bytes per pixel of each frame of an animation, before any has been made: a first guess, for
+ * camera footage. A frame made for the preview gives the real figure for the clip.
+ */
+export function animationDensity(plan: EncodePlan): number {
+  const q = Math.max(1, Math.min(100, plan.quality)) / 100
+  return plan.container === 'gif' ? 0.25 + 0.35 * (gifColors(plan.quality) / 256) : 0.03 + 0.3 * q ** 3
+}
+
 /** The formats this device can make at all. Before it's been asked, H.264 and VP9 are assumed. */
 export function formatsAvailable(support: Pick<Support, 'video'> | null): VideoFormat[] {
-  if (!support) return ['mp4', 'webm']
-  return VIDEO_FORMATS.filter(f => support.video[f].length > 0)
+  if (!support) return ['mp4', 'webm', 'gif', 'webp']
+  return VIDEO_FORMATS.filter(f => (support.video[f]?.length ?? 0) > 0)
+}
+
+/** The video formats this device's encoders make; none means it can only copy, or make animations. */
+export function encodersAvailable(support: Pick<Support, 'video'> | null): VideoFormat[] {
+  return formatsAvailable(support).filter(f => !isAnimation(f))
 }
 
 /**
@@ -260,7 +360,7 @@ export function formatsAvailable(support: Pick<Support, 'video'> | null): VideoF
  */
 export function fitToDevice(settings: VideoSettings, support: Support, info?: VideoInfo): Partial<VideoSettings> | null {
   const formats = formatsAvailable(support)
-  if (!formats.length) {
+  if (!encodersAvailable(support).length && !isAnimation(settings.format)) {
     // Nothing can be made, but the picture can still be copied into a container that takes it.
     const into = info && VIDEO_FORMATS.find(f => canCopyVideo(info, f))
     if (!into) return null
@@ -272,8 +372,9 @@ export function fitToDevice(settings: VideoSettings, support: Support, info?: Vi
   const changes: Partial<VideoSettings> = {}
   const format = formats.includes(settings.format) ? settings.format : formats[0]!
   if (format !== settings.format) changes.format = format
-  const resolution = largestFrom(settings.resolution, support.video[format])
-  if (resolution !== null && resolution !== settings.resolution) changes.resolution = resolution
+  const wanted = wantedResolution({ ...settings, format })
+  const resolution = largestFrom(wanted, support.video[format])
+  if (resolution !== null && resolution !== wanted) Object.assign(changes, resolutionChange({ ...settings, format }, resolution))
   return Object.keys(changes).length ? changes : null
 }
 
@@ -283,7 +384,8 @@ export function fitToDevice(settings: VideoSettings, support: Support, info?: Vi
  */
 export function resolutionFor(info: VideoInfo, settings: VideoSettings, support: Support | null, cap: Resolution | null): Resolution {
   const allowed = support?.video[settings.format]
-  let r = allowed?.length ? largestFrom(settings.resolution, allowed) ?? settings.resolution : settings.resolution
+  const wanted = wantedResolution(settings)
+  let r = allowed?.length ? largestFrom(wanted, allowed) ?? wanted : wanted
   const area = (x: Resolution) => {
     const size = outputSize(info, x)
     return size.width * size.height
@@ -309,7 +411,8 @@ export function smallerResolution(info: VideoInfo, plan: EncodePlan, allowed: Re
 }
 
 /** The file size to expect, in bytes; null when it can't be told before making it. */
-export function estimateBytes(plan: EncodePlan): number | null {
+export function estimateBytes(plan: EncodePlan, density?: number | null): number | null {
+  if (plan.frameRate) return Math.round(plan.width * plan.height * animationFrames(plan) * (density ?? animationDensity(plan)))
   if (plan.copy && !plan.videoBitrate) return null
   const seconds = Math.max(0, plan.trim.end - plan.trim.start)
   return Math.round(((plan.videoBitrate + plan.audioBitrate) * seconds) / 8 * 1.01)
@@ -317,7 +420,7 @@ export function estimateBytes(plan: EncodePlan): number | null {
 
 /** True when a file size target can't be met without the picture falling apart. */
 export function targetTooSmall(info: VideoInfo, settings: VideoSettings, trim: Trim, support?: Support | null): boolean {
-  if (settings.qualityMode !== 'size') return false
+  if (settings.qualityMode !== 'size' || isAnimation(settings.format)) return false
   const size = outputSize(info, settings.resolution)
   const audio = audioOut(info, settings, support)
   const wanted = bitrateForSize(settings.targetMB * 1e6, Math.max(0.1, trim.end - trim.start), audio.bitrate)
@@ -334,7 +437,8 @@ export function retryBitrate(plan: EncodePlan, gotBytes: number, targetBytes: nu
   return Math.round(plan.videoBitrate * share * 0.93)
 }
 
-export const VIDEO_EXTENSION: Record<VideoContainer, string> = { mp4: 'mp4', webm: 'webm' }
+export const VIDEO_EXTENSION: Record<VideoContainer, string> = { mp4: 'mp4', webm: 'webm', gif: 'gif', webp: 'webp' }
+export const VIDEO_MIME: Record<VideoContainer, string> = { mp4: 'video/mp4', webm: 'video/webm', gif: 'image/gif', webp: 'image/webp' }
 
 export function videoFilename(name: string, container: VideoContainer): string {
   const base = name.replace(/\.[^/.]+$/, '') || 'video'
@@ -350,7 +454,12 @@ export function isVideoFile(file: File): boolean {
   return file.type.startsWith('video/') || VIDEO_EXTENSIONS.test(file.name)
 }
 
-export const VIDEO_ACCEPT = 'video/mp4,video/quicktime,video/webm,video/x-matroska,.mp4,.m4v,.mov,.webm,.mkv'
+export const VIDEO_ACCEPT = 'video/mp4,video/quicktime,video/webm,video/x-matroska,image/gif,.mp4,.m4v,.mov,.webm,.mkv,.gif'
+
+/** A GIF: still ones go with the images, moving ones open here. */
+export function isGifFile(file: File): boolean {
+  return file.type === 'image/gif' || /\.gif$/i.test(file.name)
+}
 
 /** 83.4 → "1:23", 3725 → "1:02:05". Tenths when asked, for trimming. */
 export function formatTime(seconds: number, tenths = false): string {
@@ -371,7 +480,9 @@ export function normalizeVideoSettings(raw: Record<string, unknown> | null): Vid
   if (typeof raw.quality === 'number' && raw.quality >= 1 && raw.quality <= 100) s.quality = Math.round(raw.quality)
   if (raw.qualityMode === 'quality' || raw.qualityMode === 'size' || raw.qualityMode === 'copy') s.qualityMode = raw.qualityMode
   if (typeof raw.targetMB === 'number' && raw.targetMB > 0 && raw.targetMB <= 10_000) s.targetMB = raw.targetMB
-  if (RESOLUTIONS.includes(raw.resolution as Resolution)) s.resolution = raw.resolution as Resolution
+  if (VIDEO_RESOLUTIONS.includes(raw.resolution as Resolution)) s.resolution = raw.resolution as Resolution
   if (typeof raw.sound === 'boolean') s.sound = raw.sound
+  if (ANIMATION_RESOLUTIONS.includes(raw.animResolution as Resolution)) s.animResolution = raw.animResolution as Resolution
+  if (FRAME_RATES.includes(raw.frameRate as number)) s.frameRate = raw.frameRate as number
   return s
 }

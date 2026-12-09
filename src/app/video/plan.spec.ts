@@ -13,6 +13,8 @@ import {
   normalizeVideoSettings,
   outputSize,
   planExport,
+  animationFrames,
+  encodersAvailable,
   resolutionFor,
   retryBitrate,
   targetRoomy,
@@ -135,7 +137,7 @@ describe('planExport', () => {
 })
 
 const everything: Support = {
-  video: { mp4: [...RESOLUTIONS], hevc: [...RESOLUTIONS], webm: [...RESOLUTIONS] },
+  video: { mp4: [...RESOLUTIONS], hevc: [...RESOLUTIONS], webm: [...RESOLUTIONS], gif: [...RESOLUTIONS], webp: [...RESOLUTIONS] },
   audio: { aac: true, opus: true }
 }
 
@@ -152,9 +154,9 @@ describe('what the device can make', () => {
   })
 
   it('hides HEVC until the device is known to make it', () => {
-    expect(formatsAvailable(null)).toEqual(['mp4', 'webm'])
-    expect(formatsAvailable({ video: { ...everything.video, hevc: [] } })).toEqual(['mp4', 'webm'])
-    expect(formatsAvailable(everything)).toEqual(['mp4', 'hevc', 'webm'])
+    expect(formatsAvailable(null)).toEqual(['mp4', 'webm', 'gif', 'webp'])
+    expect(formatsAvailable({ video: { ...everything.video, hevc: [] } })).toEqual(['mp4', 'webm', 'gif', 'webp'])
+    expect(formatsAvailable(everything)).toEqual(['mp4', 'hevc', 'webm', 'gif', 'webp'])
   })
 
   it('puts Opus in an MP4 when there’s no AAC encoder, and says when sound is left out', () => {
@@ -195,13 +197,13 @@ describe('names and times', () => {
   })
 
   it('ignores saved settings it doesn’t know', () => {
-    expect(normalizeVideoSettings({ format: 'gif', quality: 400, resolution: 720 })).toEqual({ ...DEFAULT_VIDEO_SETTINGS, resolution: 720 })
+    expect(normalizeVideoSettings({ format: 'avi', quality: 400, resolution: 720, animResolution: 1080, frameRate: 60 })).toEqual({ ...DEFAULT_VIDEO_SETTINGS, resolution: 720 })
   })
 })
 
 describe('resolutionFor', () => {
   const settings = { ...DEFAULT_VIDEO_SETTINGS, format: 'mp4' as const, resolution: 'original' as Resolution }
-  const support = (sizes: Resolution[]): Support => ({ video: { mp4: sizes, hevc: [], webm: [] }, audio: { aac: true, opus: true } })
+  const support = (sizes: Resolution[]): Support => ({ video: { mp4: sizes, hevc: [], webm: [], gif: [], webp: [] }, audio: { aac: true, opus: true } })
 
   it('keeps what was asked when the device makes it', () => {
     expect(resolutionFor(info, settings, support(['original', 1080, 720, 480]), null)).toBe('original')
@@ -217,5 +219,44 @@ describe('resolutionFor', () => {
 
   it('ignores a cap that is bigger than what was asked', () => {
     expect(resolutionFor(info, { ...settings, resolution: 480 }, support(['original', 1080, 720, 480]), 720)).toBe(480)
+  })
+})
+
+describe('animations', () => {
+  const gif = { ...DEFAULT_VIDEO_SETTINGS, format: 'gif' as const }
+
+  it('makes a GIF at its own size, with no sound, at the chosen frame rate', () => {
+    const plan = planExport(info, gif, { start: 0, end: 4 })
+    expect([plan.container, plan.width, plan.height]).toEqual(['gif', 640, 360])
+    expect(plan.audio).toBe('drop')
+    expect(plan.frameRate).toBe(15)
+    expect(animationFrames(plan)).toBe(60)
+  })
+
+  it('never has more frames a second than the original', () => {
+    expect(planExport({ ...info, fps: 12 }, { ...gif, frameRate: 24 }, whole).frameRate).toBe(12)
+  })
+
+  it('is made at a quality even when a file size or copying is chosen', () => {
+    const plan = planExport(info, { ...gif, qualityMode: 'copy' }, whole)
+    expect(plan.copy).toBe(false)
+    expect(plan.frameRate).toBe(15)
+  })
+
+  it('keeps the video’s resolution apart from the animation’s', () => {
+    const plan = planExport(info, { ...gif, resolution: 1080, animResolution: 240 }, whole)
+    expect(plan.height).toBe(240)
+  })
+
+  it('guesses a size, and takes a measured one when it has it', () => {
+    const plan = planExport(info, gif, { start: 0, end: 2 })
+    expect(estimateBytes(plan)).toBeGreaterThan(0)
+    expect(estimateBytes(plan, 0.1)).toBe(Math.round(640 * 360 * 30 * 0.1))
+  })
+
+  it('is offered on a device that can only copy video', () => {
+    const none: Support = { video: { mp4: [], hevc: [], webm: [], gif: ['original', 480, 360, 240], webp: ['original', 480, 360, 240] }, audio: { aac: false, opus: false } }
+    expect(encodersAvailable(none)).toEqual([])
+    expect(fitToDevice(gif, none)).toBeNull()
   })
 })
