@@ -4,21 +4,22 @@
     lede="Sin cuenta, sin subidas y sin rastreo. Así funciona en la práctica."
     :sections="sections"
   >
-    <p class="statement">Tus imágenes nunca salen de este dispositivo.</p>
+    <p class="statement">Tus imágenes y vídeos nunca salen de este dispositivo.</p>
 
     <dl class="plate">
-      <div><dt>Subidas</dt><dd>Ninguna. Las imágenes se convierten en esta pestaña del navegador.</dd></div>
+      <div><dt>Subidas</dt><dd>Ninguna. Las imágenes y los vídeos se crean en esta pestaña del navegador.</dd></div>
       <div><dt>Cuenta</dt><dd>Ninguna. No tienes que registrarte.</dd></div>
       <div><dt>Rastreo</dt><dd>Ninguno. Sin análisis de tráfico, anuncios ni scripts de terceros.</dd></div>
-      <div><dt>Almacenamiento</dt><dd>Solo en este navegador. Se borra al cabo de 24 horas.</dd></div>
+      <div><dt>Almacenamiento</dt><dd>Solo en este navegador. Las imágenes, a las 24 horas; los vídeos, antes.</dd></div>
       <div><dt>Metadatos</dt><dd>Se eliminan de todos los archivos que guardas.</dd></div>
     </dl>
 
     <h2 id="device">Todo ocurre en tu dispositivo</h2>
     <p>
       Shifteo convierte las imágenes en esta pestaña del navegador, con códecs WebAssembly que se ejecutan en
-      segundo plano mediante workers. Tus imágenes nunca se envían a un servidor, así que nadie más puede
-      verlas, guardarlas ni usarlas para entrenar modelos. Una vez cargada, la página sigue funcionando sin
+      segundo plano mediante workers, y crea los vídeos con los codificadores de vídeo del propio navegador
+      (WebCodecs), en el chip gráfico cuando lo hay. Tus imágenes y vídeos nunca se envían a un servidor, así que
+      nadie más puede verlos, guardarlos ni usarlos para entrenar modelos. Una vez cargada, la página sigue funcionando sin
       conexión a internet.
     </p>
 
@@ -37,17 +38,24 @@
       imágenes guardadas se borran al cabo de 24 horas, al pulsar Borrar o al borrar los datos de este sitio en
       el navegador.
     </p>
+    <p>
+      Los vídeos son demasiado grandes para guardarlos entre recargas, así que solo se guardan tus ajustes de vídeo.
+      Mientras se exporta un vídeo, el archivo nuevo se escribe en el almacenamiento privado del navegador, para que
+      uno largo no tenga que caber en memoria. Se borra al cerrar el vídeo o abrir otro, y uno que quede de una
+      pestaña cerrada se borra en una visita posterior.
+    </p>
 
     <h2 id="metadata">Se eliminan los metadatos</h2>
     <p>
-      Cada imagen se reconstruye a partir de sus píxeles. Los archivos que guardas quedan sin datos de
-      ubicación, cámara, fecha ni otros datos ocultos de los originales.
+      Cada imagen se reconstruye a partir de sus píxeles, y cada vídeo se escribe en un archivo nuevo sin los
+      metadatos del original. Los archivos que guardas quedan sin datos de ubicación, cámara, fecha ni otros datos
+      ocultos de los originales.
     </p>
 
     <h2 id="tracking">Sin rastreo</h2>
     <p>
       No hay análisis de tráfico, anuncios ni scripts de terceros. Las fuentes se sirven desde este sitio.
-      Shifteo no recopila nombres, direcciones de correo electrónico ni datos sobre tus imágenes.
+      Shifteo no recopila nombres, direcciones de correo electrónico ni datos sobre tus archivos.
     </p>
 
     <h2 id="source">Compruébalo por tu cuenta</h2>

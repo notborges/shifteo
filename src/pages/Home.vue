@@ -99,7 +99,7 @@ import { useWorkspace } from '@/app/stores/workspace'
 import { useVideo } from '@/app/stores/video'
 import { useToastStore } from '@/app/stores/toast'
 import { SUPPORTED_INPUT_ACCEPT } from '@/constants/image'
-import { VIDEO_ACCEPT, isVideoFile } from '@/app/video/plan'
+import { VIDEO_ACCEPT, VIDEO_FORMATS, isVideoFile } from '@/app/video/plan'
 
 const ws = useWorkspace()
 const vs = useVideo()
@@ -299,7 +299,15 @@ watch(() => ws.selected?.id, () => {
 
 /* A guide's button opens the converter set up for it: /?to=jpeg, /?to=webp&mode=lossless. */
 function applyPreset() {
-  if (video.value) return
+  if (video.value) {
+    // /video?to=mp4, /video?to=hevc&mode=copy: a guide's button sets the video page up the same way.
+    const { to, mode } = route.query
+    const format = VIDEO_FORMATS.find(f => f === to)
+    if (!format) return
+    vs.updateSettings({ format, ...(mode === 'copy' ? { qualityMode: 'copy' as const } : {}) })
+    void router.replace({ query: {} })
+    return
+  }
   const { to, mode } = route.query
   const format = ALL_FORMATS.find(f => f.id === to)?.id
   if (!format) return

@@ -126,4 +126,25 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://shifteo.mosi.sh/es/png-to-webp"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://shifteo.mosi.sh/png-to-webp"/>
   </url>
+  <url>
+    <loc>https://shifteo.mosi.sh/mov-to-mp4</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shifteo.mosi.sh/mov-to-mp4"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://shifteo.mosi.sh/pt/mov-to-mp4"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://shifteo.mosi.sh/es/mov-to-mp4"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shifteo.mosi.sh/mov-to-mp4"/>
+  </url>
+  <url>
+    <loc>https://shifteo.mosi.sh/pt/mov-to-mp4</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shifteo.mosi.sh/mov-to-mp4"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://shifteo.mosi.sh/pt/mov-to-mp4"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://shifteo.mosi.sh/es/mov-to-mp4"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shifteo.mosi.sh/mov-to-mp4"/>
+  </url>
+  <url>
+    <loc>https://shifteo.mosi.sh/es/mov-to-mp4</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://shifteo.mosi.sh/mov-to-mp4"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://shifteo.mosi.sh/pt/mov-to-mp4"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://shifteo.mosi.sh/es/mov-to-mp4"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://shifteo.mosi.sh/mov-to-mp4"/>
+  </url>
 </urlset>

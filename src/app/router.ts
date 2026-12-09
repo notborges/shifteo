@@ -13,7 +13,8 @@ const PAGES: { name: string; path: string; load: Load; file?: string; mode?: 'vi
   { name: 'privacy', path: '/privacy', load: () => import('@/pages/Privacy.vue'), file: 'Privacy' },
   { name: 'guides', path: '/guides', load: () => import('@/pages/guides/Guides.vue'), file: 'Guides' },
   { name: 'heic-to-jpg', path: '/heic-to-jpg', load: () => import('@/pages/guides/HeicToJpg.vue'), file: 'HeicToJpg' },
-  { name: 'png-to-webp', path: '/png-to-webp', load: () => import('@/pages/guides/PngToWebp.vue'), file: 'PngToWebp' }
+  { name: 'png-to-webp', path: '/png-to-webp', load: () => import('@/pages/guides/PngToWebp.vue'), file: 'PngToWebp' },
+  { name: 'mov-to-mp4', path: '/mov-to-mp4', load: () => import('@/pages/guides/MovToMp4.vue'), file: 'MovToMp4' }
 ]
 const NOT_FOUND: Load = () => import('@/pages/NotFound.vue')
 

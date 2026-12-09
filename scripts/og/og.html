@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Shifteo share image</title>
+<!-- ?v=video renders the video page’s image; without it, the one for the whole site. -->
 <style>
   /* The share image: the device itself, comparing the sample photo, at 1200 × 630. */
   @font-face {
@@ -225,6 +226,145 @@
   }
 
   .tag .good { color: #9ee03c; font-weight: 600; }
+
+  /* The two modes, as the keys on the device's top bar. */
+  .modes {
+    display: flex;
+    gap: 6px;
+    width: fit-content;
+    margin-top: auto;
+    padding: 5px;
+    border-radius: 13px;
+    background: var(--body-lo);
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.16);
+  }
+
+  .mode {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: 40px;
+    padding: 0 16px 0 13px;
+    border-radius: 9px;
+    font-size: 19px;
+    font-weight: 600;
+    background: #ebebe5;
+    box-shadow: inset 0 1px 0 var(--hl), 0 1px 2px rgb(0 0 0 / 0.2);
+  }
+
+  .mode svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .modes + h1 { margin-top: 26px; }
+
+  .bezel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .bezel .screen { flex: 1 1 0; min-height: 0; }
+  .bezel .screen--video { flex: 1.65 1 0; }
+
+  .screen canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Two screens stacked: smaller tags. */
+  .both .tag { top: 12px; padding: 8px 12px 9px; border-radius: 10px; }
+  .both .tag--left { left: 12px; }
+  .both .tag--right { right: 12px; }
+  .both .tag b { font-size: 18px; }
+  .both .tag span { font-size: 16px; }
+  .both .grip { width: 30px; height: 46px; }
+  .both .grip svg { width: 16px; height: 16px; }
+
+  /* The video page's timeline: play key, film, trim handles. */
+  .timeline {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    height: 72px;
+    padding: 8px;
+    border-radius: 13px;
+    background: var(--body);
+  }
+
+  .play {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 11px;
+    background: #ebebe5;
+    box-shadow: inset 0 1px 0 var(--hl), 0 1.5px 0 #b4b4ab, 0 2px 3px rgb(0 0 0 / 0.1);
+  }
+
+  .play svg { width: 24px; height: 24px; fill: var(--ink); }
+
+  .film {
+    position: relative;
+    display: flex;
+    flex: 1;
+    height: 52px;
+    margin: 0 12px;
+    overflow: visible;
+  }
+
+  .film canvas { display: block; flex: none; width: calc(100% / 9); height: 100%; }
+  .film canvas:first-child { border-radius: 6px 0 0 6px; }
+  .film canvas:last-of-type { border-radius: 0 6px 6px 0; }
+
+  .film .cut {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: rgb(20 21 20 / 0.62);
+  }
+
+  .film .handle {
+    position: absolute;
+    top: -4px;
+    bottom: -4px;
+    width: 12px;
+    border-radius: 4px;
+    background: #f4f4ef;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+  }
+
+  .film .handle::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 2px;
+    height: 18px;
+    border-radius: 1px;
+    background: #8a8b85;
+    transform: translate(-50%, -50%);
+  }
+
+  .film .head {
+    position: absolute;
+    top: -6px;
+    bottom: -6px;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--led);
+    box-shadow: 0 0 6px color-mix(in srgb, var(--led) 60%, transparent);
+  }
 </style>
 </head>
 <body>
@@ -257,8 +397,13 @@
         </g></svg></span>
       </div>
 
-      <h1>Smaller files.<br>Same picture.</h1>
-      <p class="lede">Convert and compress images, right in your browser.</p>
+      <div class="modes" aria-hidden="true">
+        <span class="mode"><svg viewBox="0 0 20 20"><rect x="2.5" y="4" width="15" height="12" rx="2"/><circle cx="7" cy="8.5" r="1.25"/><path d="m3 14.5 4.25-4 3 2.75 2.5-2.25 4.25 3.75"/></svg>Images</span>
+        <span class="mode"><svg viewBox="0 0 20 20"><rect x="2.5" y="4" width="15" height="12" rx="2"/><path d="M6 4v12M14 4v12M2.5 8h3.5M2.5 12h3.5M14 8h3.5M14 12h3.5"/></svg>Video</span>
+      </div>
+
+      <h1 id="headline">Smaller files.<br>Same picture.</h1>
+      <p class="lede" id="lede">Compress and convert images and videos, right in your browser.</p>
 
       <div class="foot">
         <span class="led"></span>
@@ -268,14 +413,85 @@
     </div>
 
     <div class="bezel">
-      <div class="screen">
-        <img src="../../public/samples/symi-houses.jpg" alt="">
-        <div class="split"></div>
-        <div class="grip"><svg viewBox="0 0 20 20"><path d="m7 6-4 4 4 4M13 6l4 4-4 4" /></svg></div>
-        <div class="tag tag--left"><b>Original</b><span>JPEG · 3.13 MB</span></div>
-        <div class="tag tag--right"><b>WebP</b><span>657 KB · <span class="good">79% smaller</span></span></div>
-      </div>
+      <!-- Filled in by the script below, for the variant asked for in ?v= -->
     </div>
   </div>
+<script>
+  const SAMPLE = '../../public/samples/kuehlungsborn-beach.mov'
+  const PHOTO = '../../public/samples/symi-houses.jpg'
+  const video = new URLSearchParams(location.search).get('v') === 'video'
+  const bezel = document.querySelector('.bezel')
+  const grip = '<div class="split"></div><div class="grip"><svg viewBox="0 0 20 20"><path d="m7 6-4 4 4 4M13 6l4 4-4 4" /></svg></div>'
+
+  function screen(kind, left, right) {
+    const el = document.createElement('div')
+    el.className = `screen screen--${kind}`
+    el.innerHTML = (kind === 'photo' ? `<img src="${PHOTO}" alt="">` : '<canvas></canvas>') + grip
+      + `<div class="tag tag--left"><b>Original</b><span>${left}</span></div>`
+      + `<div class="tag tag--right"><b>${right[0]}</b><span>${right[1]} · <span class="good">${right[2]}</span></span></div>`
+    bezel.append(el)
+    return el
+  }
+
+  /* Frames from the sample clip, drawn the way the app's screen and timeline show them. */
+  async function frames(times) {
+    const v = document.createElement('video')
+    v.muted = true
+    v.src = SAMPLE
+    await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = no })
+    const out = []
+    for (const t of times) {
+      v.currentTime = t
+      await new Promise(ok => { v.onseeked = ok })
+      const c = document.createElement('canvas')
+      c.width = v.videoWidth
+      c.height = v.videoHeight
+      c.getContext('2d').drawImage(v, 0, 0)
+      out.push(c)
+    }
+    return out
+  }
+
+  /** Draw a frame to cover a canvas, like object-fit: cover. */
+  function cover(canvas, frame, y, r) {
+    canvas.width = r.width * 2
+    canvas.height = r.height * 2
+    const k = Math.max(canvas.width / frame.width, canvas.height / frame.height)
+    const w = frame.width * k
+    const h = frame.height * k
+    canvas.getContext('2d').drawImage(frame, (canvas.width - w) / 2, (canvas.height - h) * y, w, h)
+  }
+
+  window.ogReady = (async () => {
+    if (video) {
+      document.getElementById('headline').innerHTML = 'Smaller videos.<br>Same moment.'
+      document.getElementById('lede').textContent = 'Compress, convert and trim videos, right in your browser.'
+    } else {
+      bezel.classList.add('both')
+    }
+    const main = screen('video', 'MOV · 9.22 MB', ['MP4', '3.79 MB', '59% smaller'])
+    if (!video) screen('photo', 'JPEG · 3.13 MB', ['WebP', '657 KB', '79% smaller'])
+    let strip = []
+    if (video) {
+      const bar = document.createElement('div')
+      bar.className = 'timeline'
+      bar.innerHTML = '<span class="play"><svg viewBox="0 0 20 20"><path d="M6.5 4.6v10.8a.6.6 0 0 0 .9.5l8.6-5.4a.6.6 0 0 0 0-1L7.4 4.1a.6.6 0 0 0-.9.5z"/></svg></span><div class="film"></div>'
+      bezel.append(bar)
+      const film = bar.querySelector('.film')
+      for (let i = 0; i < 9; i++) film.append(document.createElement('canvas'))
+      film.insertAdjacentHTML('beforeend', '<span class="cut" style="left:0;width:8%"></span><span class="cut" style="right:0;width:14%"></span><span class="handle" style="left:calc(8% - 12px)"></span><span class="handle" style="right:calc(14% - 12px)"></span><span class="head" style="left:44%"></span>')
+      strip = [...film.querySelectorAll('canvas')]
+    }
+    const times = [3.2, ...strip.map((_, i) => (6 * (i + 0.5)) / strip.length)]
+    const [still, ...thumbs] = await frames(times)
+    const targets = [main.querySelector('canvas'), ...strip]
+    // Measure every canvas before drawing any, so a drawn one's new size can't move the rest.
+    const rects = targets.map(c => c.getBoundingClientRect())
+    targets.forEach((c, i) => cover(c, i ? thumbs[i - 1] : still, i ? 0.5 : 0.55, rects[i]))
+    await Promise.all([...document.images].map(img => img.decode()))
+    await document.fonts.ready
+    return true
+  })()
+</script>
 </body>
 </html>

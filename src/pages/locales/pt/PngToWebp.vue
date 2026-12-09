@@ -62,7 +62,7 @@
     <h2 id="private">Seus arquivos ficam no seu dispositivo</h2>
     <p>
       O Shifteo converte os arquivos no navegador. Eles nunca são enviados.
-      <RouterLink :to="href('/privacy')">Como o Shifteo trata suas imagens</RouterLink>, ou
+      <RouterLink :to="href('/privacy')">Como o Shifteo trata seus arquivos</RouterLink>, ou
       <RouterLink :to="href('/heic-to-jpg')">converter HEIC para JPG</RouterLink>.
     </p>
   </DocPage>

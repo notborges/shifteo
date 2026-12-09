@@ -51,7 +51,7 @@ export default defineConfig({
       manifest: {
         name: 'Shifteo',
         short_name: 'Shifteo',
-        description: 'Convert and transform images locally in your browser.',
+        description: 'Compress and convert images and videos in your browser, without uploading them.',
         theme_color: '#1c1d1b',
         background_color: '#1c1d1b',
         display: 'standalone',

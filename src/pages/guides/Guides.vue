@@ -1,12 +1,12 @@
 <template>
   <DocPage
     title="Guides"
-    lede="Which format to save to, and how to do common conversions. Tested in Shifteo."
+    lede="Which image and video format to save to, and how to do common conversions. Tested in Shifteo."
     :sections="sections"
   >
-    <p class="statement">For a website, save WebP. To send a photo anywhere, save JPEG.</p>
+    <p class="statement">For a website, save WebP. To send a photo anywhere, save JPEG. For video, save MP4.</p>
 
-    <h2 id="formats">Which format to use</h2>
+    <h2 id="formats">Which image format to use</h2>
     <table class="figures">
       <thead>
         <tr><th scope="col">Format</th><th scope="col">Best for</th><th scope="col">Opens in</th></tr>
@@ -23,6 +23,22 @@
       Every format except JPEG keeps transparency. WebP, AVIF and JPEG XL can also be lossless, keeping every pixel.
     </p>
 
+
+    <h2 id="video">Which video format to use</h2>
+    <table class="figures">
+      <thead>
+        <tr><th scope="col">Format</th><th scope="col">Best for</th><th scope="col">Plays on</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="good">MP4</td><td>Sending, sharing and editing</td><td>Everything</td></tr>
+        <tr><td class="good">HEVC</td><td>Smaller files to keep or send to Apple devices</td><td>iPhones, Macs and most recent devices</td></tr>
+        <tr><td class="good">WebM</td><td>Video on websites</td><td>Every current browser</td></tr>
+      </tbody>
+    </table>
+    <p>
+      MP4 here means H.264 video in an MP4 file. HEVC also comes as an MP4, about a third smaller, and Shifteo offers it
+      where the device can make it.
+    </p>
     <h2 id="guides">Guides</h2>
     <ul class="guides">
       <li>
@@ -34,8 +50,12 @@
         <span>A third of the size, with every pixel and the transparency kept.</span>
       </li>
       <li>
+        <RouterLink :to="href('/mov-to-mp4')">MOV to MP4</RouterLink>
+        <span>Make iPhone and camera videos smaller, in a format that plays anywhere.</span>
+      </li>
+      <li>
         <RouterLink :to="href('/privacy')">Privacy</RouterLink>
-        <span>Why your images never leave your device.</span>
+        <span>Why your images and videos never leave your device.</span>
       </li>
     </ul>
   </DocPage>
@@ -47,7 +67,8 @@ import { RouterLink } from 'vue-router'
 import DocPage from '@/components/DocPage.vue'
 
 const sections = [
-  { id: 'formats', title: 'Which format to use' },
+  { id: 'formats', title: 'Image formats' },
+  { id: 'video', title: 'Video formats' },
   { id: 'guides', title: 'Guides' }
 ]
 </script>

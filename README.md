@@ -2,9 +2,9 @@
 
 # Shifteo
 
-A free image converter and compressor that runs in your browser. Use it at [shifteo.mosi.sh](https://shifteo.mosi.sh).
+A free image and video converter and compressor that runs in your browser. Use it at [shifteo.mosi.sh](https://shifteo.mosi.sh).
 
-Images are converted on your device with WebAssembly codecs in Web Workers. They are never uploaded, and there are no accounts, analytics or ads.
+Images are converted on your device with WebAssembly codecs in Web Workers, and videos with the browser’s own encoders (WebCodecs, through [Mediabunny](https://mediabunny.dev)). Nothing is uploaded, and there are no accounts, analytics or ads.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/readme/screenshot-dark.webp">
@@ -20,7 +20,9 @@ Images are converted on your device with WebAssembly codecs in Web Workers. They
 - Resizes, crops, rotates, flips, adjusts and applies effects.
 - Compares each result with the original before you save.
 - Saves one image, or a whole batch as a ZIP.
-- Removes metadata from every file it saves.
+- Removes metadata from every image and video it saves.
+- Compresses and converts videos to MP4 (H.264), HEVC where the device can make it, or WebM (VP9).
+- Opens MP4, MOV, WebM and MKV videos, trims them, and fits them under a file size.
 - Works offline once it has loaded.
 
 ## Run it locally

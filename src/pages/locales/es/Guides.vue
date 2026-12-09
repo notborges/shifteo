@@ -1,12 +1,12 @@
 <template>
   <DocPage
     title="Guías"
-    lede="En qué formato guardar y cómo hacer conversiones habituales. Todo probado en Shifteo."
+    lede="En qué formato de imagen y de vídeo guardar y cómo hacer conversiones habituales. Todo probado en Shifteo."
     :sections="sections"
   >
-    <p class="statement">Para un sitio web, guarda en WebP. Para enviar una foto a cualquier lugar, guarda en JPEG.</p>
+    <p class="statement">Para un sitio web, guarda en WebP. Para enviar una foto a cualquier lugar, guarda en JPEG. Para vídeo, MP4.</p>
 
-    <h2 id="formats">Qué formato usar</h2>
+    <h2 id="formats">Qué formato de imagen usar</h2>
     <table class="figures">
       <thead>
         <tr><th scope="col">Formato</th><th scope="col">Ideal para</th><th scope="col">Se abre en</th></tr>
@@ -23,6 +23,22 @@
       Todos los formatos conservan la transparencia salvo JPEG. WebP, AVIF y JPEG XL también se pueden guardar sin pérdida y conservar cada píxel.
     </p>
 
+
+    <h2 id="video">Qué formato de vídeo usar</h2>
+    <table class="figures">
+      <thead>
+        <tr><th scope="col">Formato</th><th scope="col">Ideal para</th><th scope="col">Se reproduce en</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="good">MP4</td><td>Enviar, compartir y editar</td><td>Cualquier lugar</td></tr>
+        <tr><td class="good">HEVC</td><td>Archivos más ligeros para guardar o enviar a dispositivos Apple</td><td>iPhone, Mac y la mayoría de dispositivos recientes</td></tr>
+        <tr><td class="good">WebM</td><td>Vídeo en sitios web</td><td>Todos los navegadores actuales</td></tr>
+      </tbody>
+    </table>
+    <p>
+      Aquí MP4 significa vídeo H.264 en un archivo MP4. HEVC también se guarda como MP4, un tercio más ligero, y
+      Shifteo lo ofrece donde el dispositivo puede crearlo.
+    </p>
     <h2 id="guides">Guías</h2>
     <ul class="guides">
       <li>
@@ -34,8 +50,12 @@
         <span>Un tercio del tamaño, con cada píxel y la transparencia intactos.</span>
       </li>
       <li>
+        <RouterLink :to="href('/mov-to-mp4')">MOV a MP4</RouterLink>
+        <span>Vídeos del iPhone y de cámaras más ligeros, en un formato que se reproduce en todas partes.</span>
+      </li>
+      <li>
         <RouterLink :to="href('/privacy')">Privacidad</RouterLink>
-        <span>Por qué tus imágenes nunca salen de tu dispositivo.</span>
+        <span>Por qué tus imágenes y vídeos nunca salen de tu dispositivo.</span>
       </li>
     </ul>
   </DocPage>
@@ -47,7 +67,8 @@ import { RouterLink } from 'vue-router'
 import DocPage from '@/components/DocPage.vue'
 
 const sections = [
-  { id: 'formats', title: 'Qué formato usar' },
+  { id: 'formats', title: 'Formatos de imagen' },
+  { id: 'video', title: 'Formatos de vídeo' },
   { id: 'guides', title: 'Guías' }
 ]
 </script>

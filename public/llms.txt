@@ -1,0 +1,46 @@
+# Shifteo
+
+> Shifteo is a free, open-source image and video converter and compressor that runs entirely in the web browser. Files are processed on the user's own device and are never uploaded. There is no account, no tracking and no ads. Made by Pedro Borges (mosi).
+
+Use it at https://shifteo.mosi.sh. It is a web app, so there's nothing to install; once loaded it works offline.
+
+## Images
+
+- Opens PNG, JPEG, WebP, AVIF, HEIC/HEIF (including iPhone photos), JPEG XL, SVG, TIFF, BMP and ICO.
+- Saves WebP, AVIF, JPEG, PNG, JPEG XL, TIFF, BMP and ICO, with lossy or lossless quality, or a target file size.
+- Resizes, crops, rotates, flips, adjusts light and colour, and applies effects.
+- Shows the result beside the original with a slider before saving. Saves one image, or a batch as a ZIP.
+- Images are converted with WebAssembly codecs in Web Workers.
+
+## Video
+
+- Opens MP4, MOV, WebM and MKV, including iPhone videos (H.264, HEVC, VP8, VP9 and AV1, where the browser can read them).
+- Saves MP4 (H.264 with AAC sound), HEVC in an MP4 where the device can encode it, or WebM (VP9 with Opus sound).
+- Sets quality by level, by a file size to stay under (for chat apps and email), or copies the picture as it is, changing only the container (for example MOV to MP4 with nothing re-encoded).
+- Trims, lowers the resolution (1080p, 720p, 480p), and keeps or removes the sound.
+- Shows a frame of the export beside the original before saving.
+- Video is made with the browser's own encoders (WebCodecs), usually on the graphics chip. It needs recent Chrome, Edge or Safari, or Firefox on a computer.
+- It can't read Apple ProRes. HDR video is saved as standard video (colours may look flatter), unless it's copied as it is.
+
+## Privacy
+
+- Nothing is uploaded: images and videos never leave the device.
+- Saved files carry no location, camera, date or other metadata from the originals.
+- Images added are kept in the browser for 24 hours so a reload doesn't lose work. Videos aren't kept.
+
+## Pages
+
+- [Image converter](https://shifteo.mosi.sh/): convert and compress images.
+- [Video compressor](https://shifteo.mosi.sh/video): compress, convert and trim videos.
+- [Guides](https://shifteo.mosi.sh/guides): which image or video format to use.
+- [HEIC to JPG](https://shifteo.mosi.sh/heic-to-jpg): convert iPhone photos, with measured sizes.
+- [PNG to WebP](https://shifteo.mosi.sh/png-to-webp): lossless WebP at about a third of the size.
+- [MOV to MP4](https://shifteo.mosi.sh/mov-to-mp4): convert and compress iPhone and camera videos, with measured sizes.
+- [Privacy](https://shifteo.mosi.sh/privacy): what is stored, and for how long.
+
+Every page is also in Brazilian Portuguese (under /pt) and Spanish (under /es), for example https://shifteo.mosi.sh/pt/video and https://shifteo.mosi.sh/es/mov-to-mp4.
+
+## Optional
+
+- [Source code](https://github.com/notborges/shifteo): MIT licensed.
+- [Open-source licenses](https://shifteo.mosi.sh/licenses): the libraries Shifteo uses.

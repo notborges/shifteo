@@ -12,15 +12,23 @@ interface SeoEntry {
   noindex?: boolean
   /** Not a page of its own: no canonical URL and no sitemap entry. */
   unlisted?: boolean
+  /** The site graph (WebSite, Person, WebApplication), given once on the home entry and used on every page. */
   structuredData?: unknown[]
+  /** The share image, when the page has its own: a path under the site. */
+  image?: string
 }
 
 const SEO_ENTRIES: SeoEntry[] = seoConfig as SeoEntry[]
 const ENTRY_BY_NAME = new Map(SEO_ENTRIES.map((entry) => [entry.name, entry]))
 
 const SITE_URL = (import.meta.env.VITE_SITE_URL as string | undefined)?.replace(/\/+$/, '') || 'https://shifteo.mosi.sh'
-const DEFAULT_IMAGE = `${SITE_URL}/og-image.jpg`
-const DEFAULT_IMAGE_ALT = 'Shifteo comparing a photo of Symi harbour: the original JPEG is 3.13 MB, the WebP is 657 KB, 79% smaller'
+const DEFAULT_IMAGE = '/og-image.jpg'
+/** What each share image shows, for people who can't see it. */
+const IMAGE_ALT: Record<string, string> = {
+  '/og-image.jpg': 'Shifteo comparing a frame of a beach video, MOV 9.22 MB against MP4 3.79 MB, and a photo of Symi harbour, JPEG 3.13 MB against WebP 657 KB',
+  '/og-video.jpg': 'Shifteo comparing a frame of a beach video: the original MOV is 9.22 MB, the MP4 is 3.79 MB, 59% smaller'
+}
+const SITE_GRAPH = ((ENTRY_BY_NAME.get('home')?.structuredData?.[0] as { '@graph'?: unknown[] } | undefined)?.['@graph']) ?? []
 const OG_LOCALE: Record<Locale, string> = { en: 'en_US', pt: 'pt_BR', es: 'es_ES' }
 
 function ensureMetaTag(key: 'name' | 'property', value: string) {
@@ -66,14 +74,34 @@ function setAlternates(path: string | undefined) {
   }
 }
 
-function applyStructuredData(entries: unknown[] | undefined, code: Locale) {
+/**
+ * One graph per page: the site, its author and the app, and this page as a WebPage about the app,
+ * so search engines and answer engines can tell what the page is and what Shifteo does.
+ */
+function applyStructuredData(page: { url: string; title: string; description: string; image: string } | null, code: Locale) {
   document.head.querySelectorAll('script[type="application/ld+json"]').forEach(tag => tag.remove())
-  for (const entry of entries ?? []) {
-    const script = document.createElement('script')
-    script.type = 'application/ld+json'
-    script.textContent = JSON.stringify(entry).replaceAll('{{siteUrl}}', SITE_URL).replaceAll('"inLanguage":"en"', `"inLanguage":"${LOCALE_TAGS[code]}"`)
-    document.head.appendChild(script)
+  if (!page) return
+  const graph = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      ...SITE_GRAPH,
+      {
+        '@type': 'WebPage',
+        '@id': `${page.url}#webpage`,
+        url: page.url,
+        name: page.title,
+        description: page.description,
+        inLanguage: 'en',
+        isPartOf: { '@id': '{{siteUrl}}/#website' },
+        about: { '@id': '{{siteUrl}}/#app' },
+        primaryImageOfPage: { '@type': 'ImageObject', url: page.image }
+      }
+    ]
   }
+  const script = document.createElement('script')
+  script.type = 'application/ld+json'
+  script.textContent = JSON.stringify(graph).replaceAll('{{siteUrl}}', SITE_URL).replaceAll('"inLanguage":"en"', `"inLanguage":"${LOCALE_TAGS[code]}"`)
+  document.head.appendChild(script)
 }
 
 function resolveSeoEntry(route: RouteLocationNormalized): SeoEntry {
@@ -87,6 +115,9 @@ export function applyRouteSeo(route: RouteLocationNormalized) {
   const { title, description } = entry.i18n?.[code] ?? entry
   const path = entry.unlisted ? undefined : localizePath(entry.path, code)
   const pageUrl = path && `${SITE_URL}${path}`
+  const imagePath = entry.image ?? DEFAULT_IMAGE
+  const image = `${SITE_URL}${imagePath}`
+  const imageAlt = IMAGE_ALT[imagePath] ?? IMAGE_ALT[DEFAULT_IMAGE]!
 
   document.title = title
 
@@ -95,16 +126,16 @@ export function applyRouteSeo(route: RouteLocationNormalized) {
   setMetaContent('property', 'og:description', description)
   setMetaContent('property', 'og:type', 'website')
   setMetaContent('property', 'og:site_name', 'Shifteo')
-  setMetaContent('property', 'og:image', DEFAULT_IMAGE)
+  setMetaContent('property', 'og:image', image)
   setMetaContent('property', 'og:image:type', 'image/jpeg')
   setMetaContent('property', 'og:image:width', '1200')
   setMetaContent('property', 'og:image:height', '630')
-  setMetaContent('property', 'og:image:alt', DEFAULT_IMAGE_ALT)
+  setMetaContent('property', 'og:image:alt', imageAlt)
   setMetaContent('name', 'twitter:card', 'summary_large_image')
   setMetaContent('name', 'twitter:title', title)
   setMetaContent('name', 'twitter:description', description)
-  setMetaContent('name', 'twitter:image', DEFAULT_IMAGE)
-  setMetaContent('name', 'twitter:image:alt', DEFAULT_IMAGE_ALT)
+  setMetaContent('name', 'twitter:image', image)
+  setMetaContent('name', 'twitter:image:alt', imageAlt)
   setMetaContent('name', 'robots', entry.noindex ? 'noindex, follow' : 'index, follow')
   if (pageUrl) setMetaContent('property', 'og:url', pageUrl)
   else document.head.querySelector('meta[property="og:url"]')?.remove()
@@ -112,5 +143,5 @@ export function applyRouteSeo(route: RouteLocationNormalized) {
   setMetaContent('property', 'og:locale', OG_LOCALE[code])
   setCanonical(pageUrl)
   setAlternates(entry.unlisted ? undefined : entry.path)
-  applyStructuredData(entry.structuredData, code)
+  applyStructuredData(pageUrl && !entry.noindex ? { url: pageUrl, title, description, image } : null, code)
 }

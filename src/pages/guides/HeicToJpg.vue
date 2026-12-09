@@ -52,7 +52,8 @@
     <h2 id="live-photos">Live Photos and other multi-image files</h2>
     <p>
       A HEIC file can hold more than one picture. Shifteo converts the first one, which on an iPhone is the photo
-      itself. The moving part of a Live Photo is a separate video file, and isn’t converted.
+      itself. The moving part of a Live Photo is a separate MOV file, which the
+      <RouterLink :to="href('/video')">video page</RouterLink> can turn into an MP4.
     </p>
 
     <h2 id="iphone">Stop your iPhone saving HEIC</h2>
@@ -65,7 +66,7 @@
     <h2 id="private">Your photos stay on your device</h2>
     <p>
       Shifteo converts the photos inside your browser. They are never uploaded, so nobody else can see or keep them.
-      <RouterLink :to="href('/privacy')">How Shifteo handles your images</RouterLink>, or
+      <RouterLink :to="href('/privacy')">How Shifteo handles your files</RouterLink>, or
       <RouterLink :to="href('/png-to-webp')">convert PNG to WebP</RouterLink>.
     </p>
   </DocPage>
