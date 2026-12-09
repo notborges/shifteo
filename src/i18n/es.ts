@@ -18,7 +18,7 @@ const es: Messages = {
     language: 'Idioma',
   },
   intro: {
-    title: 'Archivos más pequeños. Misma imagen.',
+    title: 'Menos peso. Misma imagen.',
     lede: 'Convierte fotos y capturas de pantalla a WebP, AVIF, JPEG o PNG, cambia su tamaño y compáralas con el original antes de guardar.',
     choose: 'Elegir imágenes',
     or: 'o suéltalas en cualquier parte o pégalas con',

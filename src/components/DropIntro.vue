@@ -155,13 +155,15 @@ async function trySample() {
   flex-direction: column;
   justify-content: safe center;
   min-height: 0;
-  padding: 48px clamp(28px, 4.5vw, 64px);
+  padding: 48px clamp(28px, 3.4vw, 64px);
   overflow-y: auto;
+  container-type: inline-size;
 }
 
+/* Each sentence on one line: the size follows the column, so longer languages still fit two lines. */
 .intro__title {
   max-width: 9em;
-  font-size: clamp(36px, 3.9vw, 58px);
+  font-size: min(clamp(36px, 3.9vw, 58px), 12.2cqi);
   font-weight: 600;
   font-stretch: 90%;
   letter-spacing: -0.03em;
@@ -343,7 +345,7 @@ kbd {
   }
 
   .intro__title {
-    font-size: clamp(34px, 3.4vw, 48px);
+    font-size: min(clamp(34px, 3.4vw, 48px), 12.2cqi);
   }
 
   .intro__lede {
@@ -364,14 +366,18 @@ kbd {
 }
 
 @media (max-width: 1100px) {
+  /* Stacked: when the copy and photo don't both fit, the whole panel scrolls rather than cutting the copy off. */
   .intro {
     grid-template-columns: 1fr;
     grid-template-rows: auto minmax(240px, 1fr);
+    overflow-y: auto;
   }
 
   .intro__copy {
     justify-content: flex-start;
+    min-height: auto;
     padding: 36px 32px 28px;
+    overflow-y: visible;
   }
 
   .facts {
