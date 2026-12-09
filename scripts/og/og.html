@@ -468,13 +468,13 @@
   const COPY = {
     en: { images: 'Images', video: 'Video', free: 'Free · No uploads', original: 'Original', smaller: n => `${n}% smaller`,
       head: ['Smaller files.', 'Same picture.'], lede: 'Compress and convert images and videos, right in your browser.',
-      vhead: ['Smaller videos.', 'Same moment.'], vlede: 'Compress, convert and trim videos, right in your browser.' },
+      vhead: ['Smaller videos.', 'Same moment.'], vlede: 'Compress, trim and convert videos, or make GIFs, right in your browser.' },
     pt: { images: 'Imagens', video: 'Vídeo', free: 'Grátis · Sem envios', original: 'Original', smaller: n => `${n}% menor`,
       head: ['Arquivos menores.', 'Mesma imagem.'], lede: 'Comprima e converta imagens e vídeos no próprio navegador.',
-      vhead: ['Vídeos menores.', 'O mesmo momento.'], vlede: 'Comprima, converta e corte vídeos no próprio navegador.' },
+      vhead: ['Vídeos menores.', 'O mesmo momento.'], vlede: 'Comprima, corte e converta vídeos, ou crie GIFs, no próprio navegador.' },
     es: { images: 'Imágenes', video: 'Vídeo', free: 'Gratis · Sin subidas', original: 'Original', smaller: n => `${n}% más pequeño`,
       head: ['Archivos más pequeños.', 'Misma imagen.'], lede: 'Comprime y convierte imágenes y vídeos en tu propio navegador.',
-      vhead: ['Vídeos más ligeros.', 'El mismo momento.'], vlede: 'Comprime, convierte y recorta vídeos en tu propio navegador.' }
+      vhead: ['Vídeos más ligeros.', 'El mismo momento.'], vlede: 'Comprime, recorta y convierte vídeos, o crea GIF, en tu propio navegador.' }
   }
   const lang = new URLSearchParams(location.search).get('lang') ?? 'en'
   const words = COPY[lang] ?? COPY.en

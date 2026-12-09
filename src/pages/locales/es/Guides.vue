@@ -33,11 +33,14 @@
         <tr><td class="good">MP4</td><td>Enviar, compartir y editar</td><td>Cualquier lugar</td></tr>
         <tr><td class="good">HEVC</td><td>Archivos más ligeros para guardar o enviar a dispositivos Apple</td><td>iPhone, Mac y la mayoría de dispositivos recientes</td></tr>
         <tr><td class="good">WebM</td><td>Vídeo en sitios web</td><td>Todos los navegadores actuales</td></tr>
+        <tr><td class="good">GIF</td><td>Animaciones cortas para chats, documentos e incidencias</td><td>Todo, sin sonido</td></tr>
+        <tr><td class="good">WebP</td><td>Animaciones cortas en sitios web, mucho más ligeras que un GIF</td><td>Todos los navegadores actuales, sin sonido</td></tr>
+        <tr><td class="good">M4A</td><td>Quedarse solo con el sonido</td><td>Todo</td></tr>
       </tbody>
     </table>
     <p>
       Aquí MP4 significa vídeo H.264 en un archivo MP4. HEVC también se guarda como MP4, un tercio más ligero, y
-      Shifteo lo ofrece donde el dispositivo puede crearlo.
+      Shifteo lo ofrece donde el dispositivo puede crearlo. Los GIF y WebP se repiten sin fin y no tienen sonido; el M4A guarda solo el sonido.
     </p>
     <h2 id="guides">Guías</h2>
     <ul class="guides">

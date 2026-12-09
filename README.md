@@ -13,7 +13,7 @@ Images are converted on your device with WebAssembly codecs in Web Workers, and 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/readme/video-dark.webp">
-  <img src=".github/readme/video-light.webp" alt="Shifteo compressing a 9.22 MB MOV to a 3.22 MB MP4: a frame of a beach video with a slider comparing original and export, a timeline trimmed to 5 seconds, and format, quality, resolution and sound settings beside it.">
+  <img src=".github/readme/video-light.webp" alt="Shifteo compressing a 9.22 MB MOV to a 3.22 MB MP4: a frame of a beach video with a slider comparing original and export, a timeline trimmed to 5 seconds, and MP4, HEVC, WebM, GIF, WebP and M4A formats with quality, resolution and sound settings beside it.">
 </picture>
 
 <sub>Samples: Symi, Greece, by Jebulon (CC0), and Kühlungsborn, Germany, video by Lukas Beck (CC BY 4.0).</sub>
@@ -21,13 +21,15 @@ Images are converted on your device with WebAssembly codecs in Web Workers, and 
 ## What it does
 
 - Converts to WebP, AVIF, JPEG, PNG, JPEG XL, TIFF, BMP and ICO.
-- Opens all of those, plus HEIC/HEIF and SVG.
+- Opens all of those, plus HEIC/HEIF, SVG and still GIFs.
 - Resizes, crops, rotates, flips, adjusts and applies effects.
 - Compares each result with the original before you save.
 - Saves one image, or a whole batch as a ZIP.
 - Removes metadata from every image and video it saves.
 - Compresses and converts videos to MP4 (H.264), HEVC where the device can make it, or WebM (VP9).
-- Opens MP4, MOV, WebM and MKV videos, trims them, and fits them under a file size.
+- Makes GIFs and animated WebPs from videos and GIFs, and saves just the sound as an M4A.
+- Opens MP4, MOV, WebM, MKV and animated GIFs, trims them, and fits them under a file size.
+- Works on several videos at once, and saves them as a ZIP.
 - Works offline once it has loaded.
 
 ## Run it locally

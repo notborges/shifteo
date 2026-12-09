@@ -33,11 +33,14 @@
         <tr><td class="good">MP4</td><td>Sending, sharing and editing</td><td>Everything</td></tr>
         <tr><td class="good">HEVC</td><td>Smaller files to keep or send to Apple devices</td><td>iPhones, Macs and most recent devices</td></tr>
         <tr><td class="good">WebM</td><td>Video on websites</td><td>Every current browser</td></tr>
+        <tr><td class="good">GIF</td><td>Short loops for chats, docs and issues</td><td>Everything, with no sound</td></tr>
+        <tr><td class="good">WebP</td><td>Short loops on websites, much smaller than a GIF</td><td>Every current browser, with no sound</td></tr>
+        <tr><td class="good">M4A</td><td>Keeping only the sound</td><td>Everything</td></tr>
       </tbody>
     </table>
     <p>
       MP4 here means H.264 video in an MP4 file. HEVC also comes as an MP4, about a third smaller, and Shifteo offers it
-      where the device can make it.
+      where the device can make it. GIFs and WebPs loop forever and have no sound; M4A keeps only the sound.
     </p>
     <h2 id="guides">Guides</h2>
     <ul class="guides">

@@ -85,7 +85,7 @@ export const VIDEO_SHORTCUTS: { group: 'Playback' | 'Trim' | 'Output' | 'Compare
   { group: 'Trim', get label() { return t('video.bar.markOut') }, keys: ['O'] },
   { group: 'Trim', get label() { return t('shortcuts.undo') }, keys: [MOD, 'Z'] },
   { group: 'Trim', get label() { return t('shortcuts.redo') }, keys: [MOD, '⇧', 'Z'] },
-  { group: 'Output', get label() { return t('shortcuts.pickAFormat') }, keys: ['1', '2', '3'] },
+  { group: 'Output', get label() { return t('shortcuts.pickAFormat') }, keys: ['1', '–', '6'] },
   { group: 'Output', get label() { return t('shortcuts.lowerOrRaiseQuality') }, keys: ['[', ']'] },
   { group: 'Output', get label() { return t('shortcuts.exportVideo') }, keys: [MOD, 'S'] },
   { group: 'Compare', get label() { return t('shortcuts.fitOrActualPixels') }, keys: ['Z'] },

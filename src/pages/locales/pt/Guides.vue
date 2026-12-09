@@ -33,11 +33,14 @@
         <tr><td class="good">MP4</td><td>Enviar, compartilhar e editar</td><td>Qualquer lugar</td></tr>
         <tr><td class="good">HEVC</td><td>Arquivos menores para guardar ou mandar para aparelhos Apple</td><td>iPhones, Macs e a maioria dos aparelhos recentes</td></tr>
         <tr><td class="good">WebM</td><td>Vídeo em sites</td><td>Todos os navegadores atuais</td></tr>
+        <tr><td class="good">GIF</td><td>Animações curtas para chats, documentos e issues</td><td>Tudo, sem som</td></tr>
+        <tr><td class="good">WebP</td><td>Animações curtas em sites, bem menores que um GIF</td><td>Todos os navegadores atuais, sem som</td></tr>
+        <tr><td class="good">M4A</td><td>Guardar só o som</td><td>Tudo</td></tr>
       </tbody>
     </table>
     <p>
       MP4 aqui é vídeo H.264 num arquivo MP4. O HEVC também sai como MP4, cerca de um terço menor, e o Shifteo o
-      oferece onde o aparelho consegue gerá-lo.
+      oferece onde o aparelho consegue gerá-lo. GIFs e WebPs repetem sem parar e não têm som; o M4A guarda só o som.
     </p>
     <h2 id="guides">Guias</h2>
     <ul class="guides">

@@ -3,15 +3,15 @@
     "name": "home",
     "path": "/",
     "title": "Shifteo: free image and video converter, no uploads",
-    "description": "Convert and compress images to WebP, AVIF, JPEG or PNG, and videos to MP4 or WebM, right in your browser. Free, open source, and nothing is uploaded.",
+    "description": "Convert and compress images to WebP, AVIF, JPEG or PNG, and videos to MP4, WebM or GIF, right in your browser. Free, open source, and nothing is uploaded.",
     "i18n": {
       "pt": {
         "title": "Shifteo: converter imagens e vídeos grátis, sem enviar",
-        "description": "Converta e comprima imagens em WebP, AVIF, JPEG ou PNG, e vídeos em MP4 ou WebM, no navegador. Grátis, de código aberto e sem enviar arquivos."
+        "description": "Converta e comprima imagens em WebP, AVIF, JPEG ou PNG, e vídeos em MP4, WebM ou GIF, no navegador. Grátis, de código aberto e sem enviar arquivos."
       },
       "es": {
         "title": "Shifteo: convertir imágenes y vídeos gratis, sin subirlos",
-        "description": "Convierte y comprime imágenes a WebP, AVIF, JPEG o PNG, y vídeos a MP4 o WebM, en tu navegador. Gratis, de código abierto y sin subir archivos."
+        "description": "Convierte y comprime imágenes a WebP, AVIF, JPEG o PNG, y vídeos a MP4, WebM o GIF, en tu navegador. Gratis, de código abierto y sin subir archivos."
       }
     },
     "structuredData": [
@@ -58,13 +58,15 @@
             "image": "{{siteUrl}}/og-image.jpg",
             "featureList": [
               "Convert images to WebP, AVIF, JPEG, PNG, JPEG XL, TIFF, BMP and ICO",
-              "Open HEIC, SVG and all of the image formats above",
+              "Open HEIC, SVG, still GIFs and all of the image formats above",
               "Resize, crop, rotate and adjust images",
               "Compress and convert videos to MP4 (H.264), HEVC or WebM (VP9)",
-              "Open MP4, MOV, WebM and MKV videos, including iPhone videos",
+              "Make GIFs and animated WebPs from videos and from other GIFs",
+        "Save only the sound of a video as an M4A",
+        "Open MP4, MOV, WebM, MKV and animated GIFs, including iPhone videos",
               "Trim videos and compress them to fit a file size",
               "Compare the result with the original before saving",
-              "Download a batch of images as a ZIP",
+              "Convert a batch of images or videos and download them as a ZIP",
               "Remove location and other metadata from saved files",
               "Works offline once loaded"
             ]
@@ -76,16 +78,16 @@
   {
     "name": "video",
     "path": "/video",
-    "title": "Shifteo: free video compressor and converter, no uploads",
-    "description": "Compress and convert videos to MP4, HEVC or WebM, trim them, and compare a frame with the original before you save. Free, open source, and nothing is uploaded.",
+    "title": "Shifteo: free video compressor and GIF maker, no uploads",
+    "description": "Compress and convert videos to MP4, HEVC or WebM, make GIFs, or save just the sound. Trim, compare and convert several at once. Free, and nothing is uploaded.",
     "i18n": {
       "pt": {
-        "title": "Shifteo: comprimir e converter vídeos grátis, sem enviar",
-        "description": "Comprima e converta vídeos em MP4, HEVC ou WebM, corte o trecho que quiser e compare um quadro com o original antes de salvar. Grátis, de código aberto e sem enviar arquivos."
+        "title": "Shifteo: comprimir vídeos e criar GIFs grátis, sem enviar",
+        "description": "Comprima e converta vídeos em MP4, HEVC ou WebM, crie GIFs ou salve só o som. Corte, compare e converta vários de uma vez. Grátis e sem enviar arquivos."
       },
       "es": {
-        "title": "Shifteo: comprimir y convertir vídeos gratis, sin subirlos",
-        "description": "Comprime y convierte vídeos a MP4, HEVC o WebM, recórtalos y compara un fotograma con el original antes de guardar. Gratis, de código abierto y sin subir archivos."
+        "title": "Shifteo: comprimir vídeos y crear GIF gratis, sin subirlos",
+        "description": "Comprime y convierte vídeos a MP4, HEVC o WebM, crea GIF o guarda solo el sonido. Recorta, compara y convierte varios a la vez. Gratis y sin subir archivos."
       }
     },
     "image": "/og-video.jpg"
@@ -110,15 +112,15 @@
     "name": "guides",
     "path": "/guides",
     "title": "Shifteo guides: which image or video format to use, and how",
-    "description": "WebP, AVIF, JPEG or PNG for images, and MP4, HEVC or WebM for video. Plus tested guides for HEIC to JPG, PNG to WebP and MOV to MP4 in your browser.",
+    "description": "WebP, AVIF, JPEG or PNG for images, and MP4, HEVC, WebM or GIF for video. Plus tested guides for HEIC to JPG, PNG to WebP and MOV to MP4 in your browser.",
     "i18n": {
       "pt": {
         "title": "Guias do Shifteo: qual formato de imagem ou vídeo usar, e como",
-        "description": "WebP, AVIF, JPEG ou PNG para imagens, e MP4, HEVC ou WebM para vídeo. E guias testados para HEIC para JPG, PNG para WebP e MOV para MP4 no navegador."
+        "description": "WebP, AVIF, JPEG ou PNG para imagens, e MP4, HEVC, WebM ou GIF para vídeo. E guias testados para HEIC para JPG, PNG para WebP e MOV para MP4 no navegador."
       },
       "es": {
         "title": "Guías de Shifteo: qué formato de imagen o vídeo usar, y cómo",
-        "description": "WebP, AVIF, JPEG o PNG para imágenes, y MP4, HEVC o WebM para vídeo. Y guías probadas de HEIC a JPG, PNG a WebP y MOV a MP4 en tu navegador."
+        "description": "WebP, AVIF, JPEG o PNG para imágenes, y MP4, HEVC, WebM o GIF para vídeo. Y guías probadas de HEIC a JPG, PNG a WebP y MOV a MP4 en tu navegador."
       }
     }
   },
