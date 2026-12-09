@@ -165,7 +165,8 @@ watch(() => vs.file, () => stage.setZoom('fit'))
  * to play beside the original: its preview frame shows how it looks.
  */
 const animated = computed(() => !!vs.plan?.frameRate)
-const made = computed(() => (vs.current && !animated.value ? vs.made : null))
+const soundOnly = computed(() => vs.plan?.container === 'm4a')
+const made = computed(() => (vs.current && !animated.value && !soundOnly.value ? vs.made : null))
 const madeSize = computed(() => (vs.current ? vs.made?.size ?? null : null))
 const copying = computed(() => vs.plan?.copy ?? false)
 const previewShown = computed(() => {
@@ -176,7 +177,7 @@ const previewShown = computed(() => {
 /** Outside the part that's kept: the export won't have this moment. */
 const cut = computed(() => vs.trimmed && (vs.time < vs.trim.start - 0.01 || vs.time > vs.trim.end + 0.01))
 /** Playing compares only once there's an export to play beside it. */
-const split = computed(() => !vs.playing || !!made.value)
+const split = computed(() => !soundOnly.value && (!vs.playing || !!made.value))
 const busy = computed(() => vs.previewing || vs.exportStatus === 'running')
 
 const formatName = computed(() => formatLabel(vs.settings.format))
@@ -197,6 +198,10 @@ function replace() {
 const rightTitle = computed(() => (madeSize.value !== null ? `${t('video.view.exported')} · ${formatName.value}` : formatName.value))
 
 const rightMeta = computed(() => {
+  if (soundOnly.value) {
+    const size = madeSize.value ?? vs.estimate
+    return `${t('video.view.soundOnly')}${size !== null ? ` · ${madeSize.value === null ? '≈ ' : ''}${formatBytes(size)}` : ''}`
+  }
   if (madeSize.value !== null && (made.value || !vs.playing)) return formatBytes(madeSize.value)
   if (vs.playing) return t('video.view.paused')
   if (copying.value) return t('video.view.unchanged')
@@ -205,7 +210,7 @@ const rightMeta = computed(() => {
 })
 
 const rightDims = computed(() => {
-  if (vs.playing && !made.value) return ''
+  if (soundOnly.value || (vs.playing && !made.value)) return ''
   const plan = vs.plan
   return plan ? `${plan.width} × ${plan.height}` : ''
 })
@@ -214,6 +219,7 @@ const hdrWarning = computed(() => !!vs.info?.hdr && !copying.value)
 const hint = computed(() => {
   if (hdrWarning.value) return t('video.view.hdr')
   if (stage.canPan.value) return t('compare.hintPan')
+  if (soundOnly.value) return t('video.view.hintSound')
   return t('video.view.hint')
 })
 

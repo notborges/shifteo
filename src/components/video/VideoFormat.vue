@@ -24,7 +24,7 @@
       </button>
     </div>
 
-    <!-- Moving pictures with no sound, as the image page offers its less common formats. -->
+    <!-- Moving pictures with no sound, and sound with no picture, as the image page offers its less common formats. -->
     <p v-if="others.length" class="others">
       {{ t('format.also') }}
       <button
@@ -51,7 +51,7 @@ import { computed } from 'vue'
 import { t } from '@/i18n'
 import { useVideo } from '@/app/stores/video'
 import { containerLabel } from '@/app/video/labels'
-import { isAnimation, type VideoFormat } from '@/app/video/plan'
+import { isExtra, type VideoFormat } from '@/app/video/plan'
 
 const vs = useVideo()
 
@@ -66,12 +66,13 @@ const FORMATS: VideoFormatInfo[] = [
   { id: 'hevc', label: 'HEVC', codecs: 'H.265' },
   { id: 'webm', label: 'WebM', codecs: 'VP9' },
   { id: 'gif', label: 'GIF', codecs: '' },
-  { id: 'webp', label: 'WebP', codecs: '' }
+  { id: 'webp', label: 'WebP', codecs: '' },
+  { id: 'm4a', label: 'M4A', codecs: '' }
 ]
 
 const shown = computed(() => FORMATS.filter(f => vs.formats.includes(f.id)))
-const keys = computed(() => shown.value.filter(f => !isAnimation(f.id)))
-const others = computed(() => shown.value.filter(f => isAnimation(f.id)))
+const keys = computed(() => shown.value.filter(f => !isExtra(f.id)))
+const others = computed(() => shown.value.filter(f => isExtra(f.id)))
 const makes = (id: VideoFormat) => vs.canMake(id)
 const pick = (id: VideoFormat) => vs.pickFormat(id)
 

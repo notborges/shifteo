@@ -14,7 +14,7 @@ export function containerLabel(info: Pick<VideoInfo, 'container'>): string {
   return CONTAINERS[info.container] ?? info.container
 }
 
-const FORMAT_NAMES: Record<VideoFormat, string> = { mp4: 'MP4', hevc: 'HEVC', webm: 'WebM', gif: 'GIF', webp: 'WebP' }
+const FORMAT_NAMES: Record<VideoFormat, string> = { mp4: 'MP4', hevc: 'HEVC', webm: 'WebM', gif: 'GIF', webp: 'WebP', m4a: 'M4A' }
 
 export function formatLabel(format: VideoFormat): string {
   return FORMAT_NAMES[format]

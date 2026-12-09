@@ -6,7 +6,7 @@
     :sizing="mode === 'size'"
     :quality="vs.settings.quality"
     :disabled="mode === 'copy'"
-    :note="t('video.quality.copyNote')"
+    :note="soundOnly ? t('video.quality.soundCopyNote') : t('video.quality.copyNote')"
     :describe="describe"
     :target="vs.settings.targetMB"
     unit="MB"
@@ -27,7 +27,7 @@ import { computed } from 'vue'
 import { t } from '@/i18n'
 import QualityControl from '../QualityControl.vue'
 import { useVideo } from '@/app/stores/video'
-import { TARGETS_MB, encodersAvailable, gifColors, isAnimation, targetRoomy, targetTooSmall, type VideoQualityMode } from '@/app/video/plan'
+import { TARGETS_MB, canCopySound, encodersAvailable, gifColors, isAnimation, isSoundOnly, soundBitrate, targetRoomy, targetTooSmall, type VideoQualityMode } from '@/app/video/plan'
 import { describeVideoQuality, formatRate } from '@/app/video/labels'
 
 const vs = useVideo()
@@ -35,8 +35,12 @@ const vs = useVideo()
 /* A device that can't make any format can still copy the picture into a new file, and only that. */
 const encodes = computed(() => encodersAvailable(vs.support).length > 0)
 const animated = computed(() => isAnimation(vs.settings.format))
-/* An animation is made at a quality, never to a size or by copying. */
-const modes = computed(() => animated.value ? [] : [
+const soundOnly = computed(() => isSoundOnly(vs.settings.format))
+/* An animation is made at a quality, never to a size or by copying. Sound alone can be copied when it's AAC. */
+const modes = computed(() => animated.value ? [] : soundOnly.value ? [
+  { id: 'quality', label: t('quality.level'), hint: t('quality.levelHint') },
+  ...(vs.info && canCopySound(vs.info) ? [{ id: 'copy', label: t('video.quality.copy'), hint: t('video.quality.soundCopyHint') }] : [])
+] : [
   ...(encodes.value ? [
     { id: 'quality', label: t('quality.level'), hint: t('quality.levelHint') },
     { id: 'size', label: t('quality.fileSize'), hint: t('video.quality.sizeHint') }
@@ -44,9 +48,18 @@ const modes = computed(() => animated.value ? [] : [
   ...(vs.copyable ? [{ id: 'copy', label: t('video.quality.copy'), hint: t('video.quality.copyHint') }] : [])
 ])
 
-const mode = computed(() => (animated.value || (vs.settings.qualityMode === 'copy' && !vs.copyable) ? 'quality' : vs.settings.qualityMode))
+const mode = computed(() => {
+  const m = vs.settings.qualityMode
+  if (animated.value) return 'quality'
+  if (soundOnly.value) return m === 'copy' && vs.plan?.copy ? 'copy' : 'quality'
+  return m === 'copy' && !vs.copyable ? 'quality' : m
+})
 
-const describe = (q: number) => (vs.settings.format === 'gif' ? t('video.quality.gifColors', { n: gifColors(q) }) : describeVideoQuality(q))
+const describe = (q: number) => {
+  if (vs.settings.format === 'gif') return t('video.quality.gifColors', { n: gifColors(q) })
+  if (soundOnly.value) return t('video.quality.soundRate', { rate: formatRate(soundBitrate(q)) })
+  return describeVideoQuality(q)
+}
 
 const targetNote = computed(() => {
   const plan = vs.plan

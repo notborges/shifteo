@@ -1,5 +1,5 @@
 <template>
-  <section aria-labelledby="vres-title">
+  <section v-if="!soundOnly" aria-labelledby="vres-title">
     <header class="group__head">
       <h2 id="vres-title" class="group__title">{{ t('video.resolution.title') }}</h2>
       <span class="group__aside num">{{ dims }}</span>
@@ -50,7 +50,7 @@
       <h2 id="vsound-title" class="group__title">{{ t('video.sound.title') }}</h2>
       <span class="group__aside">{{ audioLabel }}</span>
     </header>
-    <div class="sound__row">
+    <div v-if="!soundOnly" class="sound__row">
       <div class="switch switch--two" role="radiogroup" aria-labelledby="vsound-title" :style="{ '--i': on ? 0 : 1, '--n': 2 }">
         <span v-if="hasSound" class="switch__thumb" aria-hidden="true" />
         <button type="button" role="radio" :aria-checked="on" :disabled="!hasSound" @click="vs.updateSettings({ sound: true })">
@@ -70,13 +70,14 @@ import { computed } from 'vue'
 import { t } from '@/i18n'
 import Icon from '../Icon.vue'
 import { useVideo } from '@/app/stores/video'
-import { FRAME_RATES, animationFrames, isAnimation, resolutionChange, resolutionsOf, wantedResolution, type Resolution } from '@/app/video/plan'
-import { codecLabel, formatLabel } from '@/app/video/labels'
+import { FRAME_RATES, animationFrames, isAnimation, isSoundOnly, resolutionChange, resolutionsOf, wantedResolution, type Resolution } from '@/app/video/plan'
+import { codecLabel, formatLabel, formatRate } from '@/app/video/labels'
 
 const vs = useVideo()
 
 const copying = computed(() => vs.plan?.copy ?? false)
 const animated = computed(() => isAnimation(vs.settings.format))
+const soundOnly = computed(() => isSoundOnly(vs.settings.format))
 const offered = computed(() => resolutionsOf(vs.settings.format))
 /* A size as big as the clip or bigger makes it at its own size, so that's what's shown chosen. */
 const current = computed<Resolution>(() => {
@@ -146,7 +147,8 @@ const audioLabel = computed(() => {
 const soundNote = computed(() => {
   const plan = vs.plan
   if (!vs.info) return ''
-  if (!vs.info.audio) return t('video.sound.none')
+  if (!vs.info.audio) return soundOnly.value ? t('video.sound.noneSkipped') : t('video.sound.none')
+  if (soundOnly.value && plan?.audio === 'encode' && !plan.audioReason) return t('video.sound.madeAt', { codec: codecLabel(plan.audioCodec), rate: formatRate(plan.audioBitrate) })
   if (plan?.audioReason === 'cant-decode') return t('video.sound.cantRead', { codec: codecLabel(vs.info.audio.codec) })
   if (plan?.audioReason === 'cant-encode') return t('video.sound.cantMake', { format: formatLabel(vs.settings.format) })
   if (!plan || plan.audio === 'drop') return t('video.sound.muted')

@@ -13,6 +13,7 @@ import {
   normalizeVideoSettings,
   outputSize,
   planExport,
+  soundBitrate,
   animationFrames,
   encodersAvailable,
   resolutionFor,
@@ -137,7 +138,7 @@ describe('planExport', () => {
 })
 
 const everything: Support = {
-  video: { mp4: [...RESOLUTIONS], hevc: [...RESOLUTIONS], webm: [...RESOLUTIONS], gif: [...RESOLUTIONS], webp: [...RESOLUTIONS] },
+  video: { mp4: [...RESOLUTIONS], hevc: [...RESOLUTIONS], webm: [...RESOLUTIONS], gif: [...RESOLUTIONS], webp: [...RESOLUTIONS], m4a: [...RESOLUTIONS] },
   audio: { aac: true, opus: true }
 }
 
@@ -154,9 +155,9 @@ describe('what the device can make', () => {
   })
 
   it('hides HEVC until the device is known to make it', () => {
-    expect(formatsAvailable(null)).toEqual(['mp4', 'webm', 'gif', 'webp'])
-    expect(formatsAvailable({ video: { ...everything.video, hevc: [] } })).toEqual(['mp4', 'webm', 'gif', 'webp'])
-    expect(formatsAvailable(everything)).toEqual(['mp4', 'hevc', 'webm', 'gif', 'webp'])
+    expect(formatsAvailable(null)).toEqual(['mp4', 'webm', 'gif', 'webp', 'm4a'])
+    expect(formatsAvailable({ video: { ...everything.video, hevc: [] } })).toEqual(['mp4', 'webm', 'gif', 'webp', 'm4a'])
+    expect(formatsAvailable(everything)).toEqual(['mp4', 'hevc', 'webm', 'gif', 'webp', 'm4a'])
   })
 
   it('puts Opus in an MP4 when there’s no AAC encoder, and says when sound is left out', () => {
@@ -203,7 +204,7 @@ describe('names and times', () => {
 
 describe('resolutionFor', () => {
   const settings = { ...DEFAULT_VIDEO_SETTINGS, format: 'mp4' as const, resolution: 'original' as Resolution }
-  const support = (sizes: Resolution[]): Support => ({ video: { mp4: sizes, hevc: [], webm: [], gif: [], webp: [] }, audio: { aac: true, opus: true } })
+  const support = (sizes: Resolution[]): Support => ({ video: { mp4: sizes, hevc: [], webm: [], gif: [], webp: [], m4a: [] }, audio: { aac: true, opus: true } })
 
   it('keeps what was asked when the device makes it', () => {
     expect(resolutionFor(info, settings, support(['original', 1080, 720, 480]), null)).toBe('original')
@@ -255,8 +256,42 @@ describe('animations', () => {
   })
 
   it('is offered on a device that can only copy video', () => {
-    const none: Support = { video: { mp4: [], hevc: [], webm: [], gif: ['original', 480, 360, 240], webp: ['original', 480, 360, 240] }, audio: { aac: false, opus: false } }
+    const none: Support = { video: { mp4: [], hevc: [], webm: [], gif: ['original', 480, 360, 240], webp: ['original', 480, 360, 240], m4a: ['original'] }, audio: { aac: false, opus: false } }
     expect(encodersAvailable(none)).toEqual([])
     expect(fitToDevice(gif, none)).toBeNull()
+  })
+})
+
+describe('sound only', () => {
+  const m4a = { ...DEFAULT_VIDEO_SETTINGS, format: 'm4a' as const }
+  const aacSupport: Support = { ...everything, audio: { aac: true, opus: true } }
+
+  it('copies AAC as it is when Original is chosen', () => {
+    const plan = planExport(info, { ...m4a, qualityMode: 'copy' }, whole, aacSupport)
+    expect([plan.container, plan.audio, plan.copy]).toEqual(['m4a', 'copy', true])
+    expect(estimateBytes(plan)).toBeGreaterThan(0)
+  })
+
+  it('makes AAC at the quality’s bitrate otherwise', () => {
+    const plan = planExport(info, m4a, whole, aacSupport)
+    expect([plan.audio, plan.audioCodec, plan.audioBitrate]).toEqual(['encode', 'aac', soundBitrate(60)])
+    expect(estimateBytes(plan)! / ((soundBitrate(60) * 60) / 8)).toBeCloseTo(1, 1)
+  })
+
+  it('makes Opus where the browser has no AAC encoder, and says so', () => {
+    const plan = planExport({ ...info, audio: { ...info.audio!, codec: 'opus' } }, m4a, whole, { ...everything, audio: { aac: false, opus: true } })
+    expect([plan.audioCodec, plan.audioReason]).toEqual(['opus', 'opus-in-mp4'])
+  })
+
+  it('has nothing to make from a video with no sound', () => {
+    expect(planExport({ ...info, audio: null }, m4a, whole).audio).toBe('drop')
+  })
+
+  it('goes from 32 to 256 kbps', () => {
+    expect([soundBitrate(1), soundBitrate(60), soundBitrate(100)]).toEqual([32_000, 112_000, 256_000])
+  })
+
+  it('leaves the video’s resolution alone', () => {
+    expect(fitToDevice({ ...m4a, resolution: 720 }, { ...everything, video: { ...everything.video, m4a: ['original'] } })).toBeNull()
   })
 })

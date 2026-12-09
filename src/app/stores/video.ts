@@ -7,6 +7,7 @@ import { VideoError, videoWorker } from '@/app/video/client'
 import {
   canCopyVideo,
   encodersAvailable,
+  isExtra,
   estimateBytes,
   fitToDevice,
   formatsAvailable,
@@ -148,6 +149,7 @@ async function holdScreen(on: boolean) {
 
 /** The parts of a plan that change how a frame looks. */
 function lookKey(plan: EncodePlan): string {
+  if (plan.container === 'm4a') return 'sound'
   if (plan.frameRate) return `${plan.videoCodec}:${plan.width}x${plan.height}:q${plan.quality}`
   return plan.copy ? 'copy' : `${plan.videoCodec}:${plan.width}x${plan.height}:${plan.videoBitrate}`
 }
@@ -198,6 +200,12 @@ function planFor(settings: VideoSettings, clip: Clip): EncodePlan | null {
 
 function planKeyOf(plan: EncodePlan | null): string {
   return plan ? JSON.stringify(plan) : ''
+}
+
+/** Whether the clip has anything to make: a video with no sound has nothing for an M4A. */
+function exportable(settings: VideoSettings, clip: Clip): boolean {
+  const plan = planFor(settings, clip)
+  return !!plan && !(plan.container === 'm4a' && plan.audio === 'drop')
 }
 
 /** The clip's export matches the settings on screen. */
@@ -375,7 +383,15 @@ export const useVideo = defineStore('video', {
     },
     /** Clips whose export is missing or out of date */
     pending(state): Clip[] {
-      return state.clips.filter(c => c.status === 'ready' && !isCurrent(state.settings, c))
+      return state.clips.filter(c => c.status === 'ready' && exportable(state.settings, c) && !isCurrent(state.settings, c))
+    },
+    /** Clips with something to make from them in the format chosen */
+    exportable(state): Clip[] {
+      return state.clips.filter(c => c.status === 'ready' && exportable(state.settings, c))
+    },
+    /** Clips left out because they have no sound to keep on its own */
+    silent(state): Clip[] {
+      return state.clips.filter(c => c.status === 'ready' && !exportable(state.settings, c))
     },
     /** Clips whose export matches the settings */
     finished(state): Clip[] {
@@ -387,7 +403,7 @@ export const useVideo = defineStore('video', {
       let after: number | null = 0
       let length = 0
       for (const clip of state.clips) {
-        if (clip.status !== 'ready') continue
+        if (clip.status !== 'ready' || !exportable(state.settings, clip)) continue
         before += clip.file.size
         length += seconds(clip)
         const size = isCurrent(state.settings, clip) ? clip.made!.size : estimateFor(state.densities, clip, planFor(state.settings, clip)!)
@@ -707,7 +723,8 @@ export const useVideo = defineStore('video', {
       if (previewTimer) clearTimeout(previewTimer)
       const clip = this.clip
       if (!clip || !this.plan || this.playing || clip.status !== 'ready' || this.exportStatus === 'running') return
-      if (this.plan.copy) return
+      // Copying changes no picture, and sound alone has none.
+      if (this.plan.copy || this.plan.container === 'm4a') return
       const preview = this.preview
       if (preview && preview.clip === clip.id && preview.look === this.look && Math.abs(preview.time - clip.time) < 0.02) return
       previewTimer = setTimeout(() => void this.makePreview(), delay)
@@ -716,7 +733,7 @@ export const useVideo = defineStore('video', {
     async makePreview() {
       const clip = this.clip
       const plan = this.plan
-      if (!clip || !plan || plan.copy) return
+      if (!clip || !plan || plan.copy || plan.container === 'm4a') return
       const look = this.look
       const time = clip.time
       if (previewJob !== null) void videoWorker.cancel(previewJob)
@@ -783,7 +800,7 @@ export const useVideo = defineStore('video', {
     capAfterFailure(id: string, plan: EncodePlan): boolean {
       const clip = this.find(id)
       // Animations are made here, frame by frame, with no encoder to give up.
-      if (!clip?.info || plan.frameRate) return false
+      if (!clip?.info || plan.frameRate || plan.container === 'm4a') return false
       const smaller = smallerResolution(clip.info, plan, clip.support?.video[this.settings.format] ?? [])
       if (!smaller) return false
       clip.cap = smaller
@@ -885,7 +902,7 @@ export const useVideo = defineStore('video', {
           this.retrying = false
           let result = await this.runExport(clip.id, plan, name, onProgress)
           const target = this.settings.targetMB * 1e6
-          if (this.settings.qualityMode === 'size' && !plan.copy && !plan.frameRate && result.file.size > target && !cancelled) {
+          if (this.settings.qualityMode === 'size' && !plan.copy && !isExtra(this.settings.format) && result.file.size > target && !cancelled) {
             this.retrying = true
             onProgress(0)
             result = await this.runExport(clip.id, { ...plan, videoBitrate: retryBitrate(plan, result.file.size, target) }, name, onProgress)

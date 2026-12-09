@@ -3,13 +3,14 @@
  * resolution, the bitrate for a quality or a file size, and the file size to expect.
  */
 
-export type VideoContainer = 'mp4' | 'webm' | 'gif' | 'webp'
+export type VideoContainer = 'mp4' | 'webm' | 'gif' | 'webp' | 'm4a'
 /** What the person picks: a container and the picture codec that goes in it. */
-export type VideoFormat = 'mp4' | 'hevc' | 'webm' | 'gif' | 'webp'
+export type VideoFormat = 'mp4' | 'hevc' | 'webm' | 'gif' | 'webp' | 'm4a'
 /** Moving images with no sound, made frame by frame here instead of by a video encoder. */
 export type AnimationFormat = 'gif' | 'webp'
 export type VideoCodecOut = 'avc' | 'hevc' | 'vp9'
-export type OutputCodec = VideoCodecOut | AnimationFormat
+/** `none`: only the sound is kept */
+export type OutputCodec = VideoCodecOut | AnimationFormat | 'none'
 export type VideoQualityMode = 'quality' | 'size' | 'copy'
 /** The short side of the picture, so a phone's tall video at "720p" is 720 wide. */
 export type Resolution = 'original' | 1080 | 720 | 480 | 360 | 240
@@ -46,7 +47,7 @@ export const VIDEO_RESOLUTIONS: Resolution[] = ['original', 1080, 720, 480]
 export const ANIMATION_RESOLUTIONS: Resolution[] = ['original', 480, 360, 240]
 export const FRAME_RATES = [10, 15, 24]
 /** In the order they're offered, and fallen back to. */
-export const VIDEO_FORMATS: VideoFormat[] = ['mp4', 'hevc', 'webm', 'gif', 'webp']
+export const VIDEO_FORMATS: VideoFormat[] = ['mp4', 'hevc', 'webm', 'gif', 'webp', 'm4a']
 /** The formats made by the device's video encoders, which it may not have. */
 export const ENCODED_FORMATS: VideoFormat[] = ['mp4', 'hevc', 'webm']
 /**
@@ -57,6 +58,22 @@ export const MAX_ANIMATION_AREA = 1280 * 720
 
 export function isAnimation(format: VideoFormat): format is AnimationFormat {
   return format === 'gif' || format === 'webp'
+}
+
+/** Only the sound, as an M4A. */
+export function isSoundOnly(format: VideoFormat): boolean {
+  return format === 'm4a'
+}
+
+/** Made without the device's video encoders */
+export function isExtra(format: VideoFormat): boolean {
+  return isAnimation(format) || isSoundOnly(format)
+}
+
+/** The sound's bitrate for a quality from 1 to 100: 32 kbps to 256 kbps, 112 kbps at 60. */
+export function soundBitrate(quality: number): number {
+  const q = Math.max(1, Math.min(100, quality))
+  return Math.round((32_000 * 2 ** ((q / 100) * 3)) / 16_000) * 16_000
 }
 
 /** The resolutions offered for a format. */
@@ -80,12 +97,13 @@ export function resolutionChange(settings: VideoSettings, r: Resolution): Partia
 }
 
 export function containerOf(format: VideoFormat): VideoContainer {
-  if (isAnimation(format)) return format
+  if (isAnimation(format) || format === 'm4a') return format
   return format === 'webm' ? 'webm' : 'mp4'
 }
 
 export function codecOf(format: VideoFormat): OutputCodec {
   if (isAnimation(format)) return format
+  if (format === 'm4a') return 'none'
   return format === 'webm' ? 'vp9' : format === 'hevc' ? 'hevc' : 'avc'
 }
 
@@ -169,7 +187,8 @@ const COPYABLE: Record<VideoContainer, { video: string[]; audio: string[] }> = {
   mp4: { video: ['avc', 'hevc'], audio: ['aac'] },
   webm: { video: ['vp8', 'vp9', 'av1'], audio: ['opus', 'vorbis'] },
   gif: { video: [], audio: [] },
-  webp: { video: [], audio: [] }
+  webp: { video: [], audio: [] },
+  m4a: { video: [], audio: ['aac'] }
 }
 
 export function canCopyVideo(info: VideoInfo, format: VideoFormat): boolean {
@@ -192,7 +211,7 @@ export function outputSize(info: Pick<VideoInfo, 'width' | 'height'>, resolution
   return { width: even(info.width * k), height: even(info.height * k) }
 }
 
-const CODEC_EFFICIENCY: Record<OutputCodec, number> = { avc: 1, vp9: 0.7, hevc: 0.65, gif: 1, webp: 1 }
+const CODEC_EFFICIENCY: Record<OutputCodec, number> = { avc: 1, vp9: 0.7, hevc: 0.65, gif: 1, webp: 1, none: 1 }
 
 /**
  * Bits per second for a quality from 1 to 100. Quality sets bits per pixel per frame, from very
@@ -246,7 +265,7 @@ export function sourceCeiling(info: VideoInfo, size: { width: number; height: nu
 
 /** True when a size target is bigger than the export needs. */
 export function targetRoomy(info: VideoInfo, settings: VideoSettings, trim: Trim, support?: Support | null): boolean {
-  if (settings.qualityMode !== 'size' || isAnimation(settings.format)) return false
+  if (settings.qualityMode !== 'size' || isExtra(settings.format)) return false
   const size = outputSize(info, settings.resolution)
   const audio = audioOut(info, settings, support)
   return bitrateForSize(settings.targetMB * 1e6, Math.max(0.1, trim.end - trim.start), audio.bitrate) > sizeCeiling(info, size, codecOf(settings.format))
@@ -279,6 +298,7 @@ function audioOut(info: VideoInfo, settings: VideoSettings, support?: Support | 
 
 export function planExport(info: VideoInfo, settings: VideoSettings, trim: Trim, support?: Support | null): EncodePlan {
   if (isAnimation(settings.format)) return planAnimation(info, settings, trim)
+  if (isSoundOnly(settings.format)) return planSound(info, settings, trim, support)
   const codec = codecOf(settings.format)
   const copy = settings.qualityMode === 'copy' && canCopyVideo(info, settings.format)
   const size = copy ? { width: info.width, height: info.height } : outputSize(info, settings.resolution)
@@ -328,6 +348,40 @@ function planAnimation(info: VideoInfo, settings: VideoSettings, trim: Trim): En
   }
 }
 
+/**
+ * Only the sound, in an M4A: copied when it's AAC already and Original is chosen, made as AAC
+ * otherwise, as Opus where the browser can't make AAC (Firefox), or nothing when there's no
+ * sound to keep.
+ */
+function planSound(info: VideoInfo, settings: VideoSettings, trim: Trim, support?: Support | null): EncodePlan {
+  const audio = info.audio
+  const base = {
+    container: 'm4a' as const,
+    copy: false,
+    videoCodec: 'none' as const,
+    width: 0,
+    height: 0,
+    videoBitrate: 0,
+    frameRate: 0,
+    quality: settings.quality,
+    trim: { start: trim.start, end: trim.end }
+  }
+  const bitrate = soundBitrate(settings.quality)
+  const out = (mode: EncodePlan['audio'], codec: EncodePlan['audioCodec'], rate: number, reason: AudioReason): EncodePlan =>
+    ({ ...base, copy: mode === 'copy', audio: mode, audioCodec: codec, audioBitrate: rate, audioReason: reason })
+  if (!audio) return out('drop', 'aac', 0, null)
+  if (settings.qualityMode === 'copy' && canCopySound(info)) return out('copy', 'aac', audio.bitrate ?? AUDIO_BITRATE, null)
+  if (!audio.canDecode) return canCopySound(info) ? out('copy', 'aac', audio.bitrate ?? AUDIO_BITRATE, null) : out('drop', 'aac', 0, 'cant-decode')
+  if (!support || support.audio.aac) return out('encode', 'aac', bitrate, null)
+  if (support.audio.opus) return out('encode', 'opus', bitrate, 'opus-in-mp4')
+  return canCopySound(info) ? out('copy', 'aac', audio.bitrate ?? AUDIO_BITRATE, null) : out('drop', 'aac', 0, 'cant-encode')
+}
+
+/** The sound can go into an M4A as it is. */
+export function canCopySound(info: VideoInfo): boolean {
+  return info.audio?.codec === 'aac'
+}
+
 /** How many frames an animation will have. */
 export function animationFrames(plan: EncodePlan): number {
   return Math.max(1, Math.ceil((plan.trim.end - plan.trim.start) * plan.frameRate - 1e-6))
@@ -344,13 +398,13 @@ export function animationDensity(plan: EncodePlan): number {
 
 /** The formats this device can make at all. Before it's been asked, H.264 and VP9 are assumed. */
 export function formatsAvailable(support: Pick<Support, 'video'> | null): VideoFormat[] {
-  if (!support) return ['mp4', 'webm', 'gif', 'webp']
+  if (!support) return ['mp4', 'webm', 'gif', 'webp', 'm4a']
   return VIDEO_FORMATS.filter(f => (support.video[f]?.length ?? 0) > 0)
 }
 
 /** The video formats this device's encoders make; none means it can only copy, or make animations. */
 export function encodersAvailable(support: Pick<Support, 'video'> | null): VideoFormat[] {
-  return formatsAvailable(support).filter(f => !isAnimation(f))
+  return formatsAvailable(support).filter(f => !isExtra(f))
 }
 
 /**
@@ -360,7 +414,7 @@ export function encodersAvailable(support: Pick<Support, 'video'> | null): Video
  */
 export function fitToDevice(settings: VideoSettings, support: Support, info?: VideoInfo): Partial<VideoSettings> | null {
   const formats = formatsAvailable(support)
-  if (!encodersAvailable(support).length && !isAnimation(settings.format)) {
+  if (!encodersAvailable(support).length && !isExtra(settings.format)) {
     // Nothing can be made, but the picture can still be copied into a container that takes it.
     const into = info && VIDEO_FORMATS.find(f => canCopyVideo(info, f))
     if (!into) return null
@@ -372,9 +426,12 @@ export function fitToDevice(settings: VideoSettings, support: Support, info?: Vi
   const changes: Partial<VideoSettings> = {}
   const format = formats.includes(settings.format) ? settings.format : formats[0]!
   if (format !== settings.format) changes.format = format
-  const wanted = wantedResolution({ ...settings, format })
-  const resolution = largestFrom(wanted, support.video[format])
-  if (resolution !== null && resolution !== wanted) Object.assign(changes, resolutionChange({ ...settings, format }, resolution))
+  // Sound alone has no picture size to fit.
+  if (!isSoundOnly(format)) {
+    const wanted = wantedResolution({ ...settings, format })
+    const resolution = largestFrom(wanted, support.video[format])
+    if (resolution !== null && resolution !== wanted) Object.assign(changes, resolutionChange({ ...settings, format }, resolution))
+  }
   return Object.keys(changes).length ? changes : null
 }
 
@@ -413,14 +470,14 @@ export function smallerResolution(info: VideoInfo, plan: EncodePlan, allowed: Re
 /** The file size to expect, in bytes; null when it can't be told before making it. */
 export function estimateBytes(plan: EncodePlan, density?: number | null): number | null {
   if (plan.frameRate) return Math.round(plan.width * plan.height * animationFrames(plan) * (density ?? animationDensity(plan)))
-  if (plan.copy && !plan.videoBitrate) return null
+  if (plan.copy && !plan.videoBitrate && plan.container !== 'm4a') return null
   const seconds = Math.max(0, plan.trim.end - plan.trim.start)
   return Math.round(((plan.videoBitrate + plan.audioBitrate) * seconds) / 8 * 1.01)
 }
 
 /** True when a file size target can't be met without the picture falling apart. */
 export function targetTooSmall(info: VideoInfo, settings: VideoSettings, trim: Trim, support?: Support | null): boolean {
-  if (settings.qualityMode !== 'size' || isAnimation(settings.format)) return false
+  if (settings.qualityMode !== 'size' || isExtra(settings.format)) return false
   const size = outputSize(info, settings.resolution)
   const audio = audioOut(info, settings, support)
   const wanted = bitrateForSize(settings.targetMB * 1e6, Math.max(0.1, trim.end - trim.start), audio.bitrate)
@@ -437,8 +494,8 @@ export function retryBitrate(plan: EncodePlan, gotBytes: number, targetBytes: nu
   return Math.round(plan.videoBitrate * share * 0.93)
 }
 
-export const VIDEO_EXTENSION: Record<VideoContainer, string> = { mp4: 'mp4', webm: 'webm', gif: 'gif', webp: 'webp' }
-export const VIDEO_MIME: Record<VideoContainer, string> = { mp4: 'video/mp4', webm: 'video/webm', gif: 'image/gif', webp: 'image/webp' }
+export const VIDEO_EXTENSION: Record<VideoContainer, string> = { mp4: 'mp4', webm: 'webm', gif: 'gif', webp: 'webp', m4a: 'm4a' }
+export const VIDEO_MIME: Record<VideoContainer, string> = { mp4: 'video/mp4', webm: 'video/webm', gif: 'image/gif', webp: 'image/webp', m4a: 'audio/mp4' }
 
 export function videoFilename(name: string, container: VideoContainer): string {
   const base = name.replace(/\.[^/.]+$/, '') || 'video'

@@ -37,6 +37,7 @@
           <template v-if="clip.status === 'opening'"><span>{{ t('video.tray.opening') }}</span></template>
           <template v-else-if="clip.status === 'error'"><span class="meta__bad">{{ t('video.tray.cantOpen') }}</span></template>
           <template v-else-if="clip.job === 'error'"><span class="meta__bad">{{ t('video.tray.failed') }}</span></template>
+          <template v-else-if="silent(clip)"><span>{{ t('video.tray.silent') }}</span></template>
           <template v-else-if="clip.job === 'running'"><span>{{ Math.floor(clip.progress * 100) }}%</span></template>
           <template v-else-if="clip.job === 'waiting'"><span>{{ t('video.tray.waiting') }}</span></template>
           <template v-else-if="sizes(clip).size !== null">
@@ -83,6 +84,8 @@ const vs = useVideo()
 const list = ref<ComponentPublicInstance | null>(null)
 
 const sizes = (clip: Clip) => vs.sizeOf(clip)
+/** No sound, so nothing to make an M4A of */
+const silent = (clip: Clip) => vs.silent.includes(clip)
 const lengthOf = (clip: Clip) => clip.trim.end - clip.trim.start
 
 /** Where a clip stands, for its look in the tray. */
@@ -91,6 +94,7 @@ function stateOf(clip: Clip): 'opening' | 'error' | 'working' | 'waiting' | 'don
   if (clip.status === 'error' || clip.job === 'error') return 'error'
   if (clip.job === 'running') return 'working'
   if (clip.job === 'waiting') return 'waiting'
+  if (silent(clip)) return 'waiting'
   if (sizes(clip).made) return 'done'
   return clip.made ? 'stale' : 'idle'
 }
@@ -111,6 +115,7 @@ function statusText(clip: Clip): string {
   if (clip.job === 'error') return t('video.tray.failed')
   if (clip.job === 'running') return `${Math.floor(clip.progress * 100)}%`
   if (clip.job === 'waiting') return t('video.tray.waiting')
+  if (silent(clip)) return t('video.tray.silent')
   const { size, made } = sizes(clip)
   if (size === null) return formatBytes(clip.file.size)
   return `${made ? '' : '≈ '}${formatBytes(size)}, ${formatChange(clip.file.size, size)}`

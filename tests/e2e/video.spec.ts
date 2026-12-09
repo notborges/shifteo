@@ -73,3 +73,18 @@ test('opens a moving GIF as a clip and makes a GIF and an animated WebP of it', 
     expect((await download).suggestedFilename()).toBe(`bouncing.${ext}`)
   }
 })
+
+test('saves only the sound as an M4A, leaving out clips with none', async ({ page }) => {
+  await page.goto('/video')
+  await page.locator('input[type="file"]').setInputFiles(['public/samples/kuehlungsborn-beach.mov', 'tests/e2e/fixtures/bouncing.gif'])
+  await expect(page.getByRole('listbox', { name: 'Videos' }).getByRole('option')).toHaveCount(2)
+  await page.locator('.other', { hasText: 'M4A' }).click()
+  await expect(page.getByRole('option', { name: /bouncing\.gif, No sound/ })).toBeVisible({ timeout: 30000 })
+  await expect(page.locator('.shift b')).toHaveText('Export M4A')
+
+  await page.locator('.shift').click()
+  await expect(page.locator('.shift b')).toHaveText('Download', { timeout: 60000 })
+  const download = page.waitForEvent('download')
+  await page.locator('.shift').click()
+  expect((await download).suggestedFilename()).toBe('kuehlungsborn-beach.m4a')
+})

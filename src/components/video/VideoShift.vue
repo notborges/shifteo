@@ -70,7 +70,7 @@ import { t } from '@/i18n'
 import Icon from '../Icon.vue'
 import { useVideo } from '@/app/stores/video'
 import { bytesParts, formatBytes } from '@/app/output'
-import { formatTime, isAnimation } from '@/app/video/plan'
+import { formatTime, isExtra } from '@/app/video/plan'
 import { formatLabel } from '@/app/video/labels'
 import { useTweened } from '@/app/motion'
 import { MOD, chord, onCommand } from '@/app/commands'
@@ -83,7 +83,7 @@ const saved = ref(false)
 const touch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
 
 const running = computed(() => vs.exportStatus === 'running')
-const many = computed(() => vs.ready.length > 1)
+const many = computed(() => vs.exportable.length > 1)
 /** Every clip's export matches the settings on screen. */
 const allMade = computed(() => vs.pending.length === 0 && vs.finished.length > 0)
 const madeFiles = computed(() => (allMade.value ? vs.finished.map(c => c.made!.file) : []))
@@ -104,7 +104,7 @@ const changeLabel = computed(() => {
 })
 
 const lengthLabel = computed(() => {
-  if (many.value) return t('video.save.clips', { n: vs.ready.length, length: formatTime(vs.totals.length) })
+  if (many.value) return t('video.save.clips', { n: vs.exportable.length, length: formatTime(vs.totals.length) })
   const length = vs.trim.end - vs.trim.start
   return vs.trimmed ? t('video.bar.trimmed', { length: formatTime(length) }) : formatTime(length)
 })
@@ -146,12 +146,12 @@ const buttonTitle = computed(() => {
     return sharing.value ? t('video.save.share') : t('video.save.ready')
   }
   if (vs.pending.length > 1) {
-    return isAnimation(vs.settings.format)
+    return isExtra(vs.settings.format)
       ? t('video.save.exportNAs', { n: vs.pending.length, format: formatName.value })
       : t('video.save.exportN', { n: vs.pending.length })
   }
   if (again.value) return t('video.save.again')
-  return isAnimation(vs.settings.format) ? t('video.save.exportAs', { format: formatName.value }) : t('video.save.export')
+  return isExtra(vs.settings.format) ? t('video.save.exportAs', { format: formatName.value }) : t('video.save.export')
 })
 
 const buttonSub = computed(() => {
@@ -163,6 +163,8 @@ const buttonSub = computed(() => {
     const size = formatBytes(vs.totals.after ?? 0)
     return many.value ? t('video.save.allSub', { n: madeFiles.value.length, size }) : t('video.save.readySub', { size, change: changeLabel.value })
   }
+  if (!vs.exportable.length) return t('video.sound.none')
+  if (vs.silent.length && vs.pending.length) return t('video.save.silentSkipped', { n: vs.silent.length })
   if (again.value && vs.pending.length === 1) return t('video.save.againSub')
   const estimate = vs.pendingEstimate
   return estimate !== null
@@ -170,7 +172,7 @@ const buttonSub = computed(() => {
     : t('video.save.exportSubUnknown', { format: formatName.value })
 })
 
-const canPress = computed(() => vs.ready.length > 0 && !running.value)
+const canPress = computed(() => vs.exportable.length > 0 && !running.value)
 
 let savedTimer: ReturnType<typeof setTimeout> | null = null
 function flashSaved() {

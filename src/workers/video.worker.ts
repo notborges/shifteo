@@ -276,6 +276,8 @@ async function support(id?: string): Promise<Support> {
     : ANIMATION_RESOLUTIONS
   video.gif = animation
   video.webp = animation
+  // Sound alone needs no picture encoder; whether its sound can be made is in `audio`.
+  video.m4a = ['original']
   const [aac, opus] = await Promise.all((['aac', 'opus'] as const).map(c => canEncodeAudio(c, { quality: new Quality({ bitrate: 128_000 }) }).catch(() => false)))
   return { video, audio: { aac: !!aac, opus: !!opus } }
 }
@@ -325,6 +327,7 @@ function outputFormat(plan: EncodePlan) {
 }
 
 function videoOptions(plan: EncodePlan): ConversionVideoOptions {
+  if (plan.container === 'm4a') return { discard: true }
   if (plan.copy) return {}
   return {
     codec: plan.videoCodec as VideoCodecOut,
@@ -363,7 +366,9 @@ async function convert(id: number, clip: Clip, output: Output, plan: EncodePlan,
     showWarnings: false
   })
   if (!conversion.isValid) {
-    const reason = conversion.discardedTracks.find(d => d.track.type === 'video')?.reason
+    // For sound alone, it's the sound that couldn't be made.
+    const kind = plan.container === 'm4a' ? 'audio' : 'video'
+    const reason = conversion.discardedTracks.find(d => d.track.type === kind)?.reason
     throw new Failure(reason === 'undecodable_source_codec' ? 'cant-decode' : 'cant-encode', reason)
   }
   if (options.progress) {
