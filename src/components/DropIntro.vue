@@ -63,6 +63,7 @@ import { formatBytes } from '@/app/output'
 import { SOURCE_REPOSITORY_URL } from '@/constants/site'
 import { useWorkspace } from '@/app/stores/workspace'
 import { useVideo } from '@/app/stores/video'
+import { hasWebCodecs } from '@/app/video/plan'
 import { useToastStore } from '@/app/stores/toast'
 
 /* The empty screen: what Shifteo does, and a sample to try it on. Images and video each have their own. */
@@ -75,8 +76,7 @@ const loading = ref(false)
 const pasteKey = chord('V')
 const video = computed(() => props.kind === 'video')
 
-/** Making video needs WebCodecs; Firefox on Android doesn't have it. */
-const videoSupported = typeof window === 'undefined' || 'VideoEncoder' in window
+const videoSupported = hasWebCodecs
 
 const copy = computed(() => video.value
   ? {

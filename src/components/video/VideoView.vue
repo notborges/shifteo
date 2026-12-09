@@ -97,21 +97,24 @@
 
     <div v-else-if="vs.status === 'error'" class="state state--error" role="alert">
       <Icon name="alert" class="state__icon" />
-      <p class="state__title">{{ t('video.errors.openFailed') }}</p>
+      <p class="state__title">{{ vs.errorTitle || t('video.errors.openFailed') }}</p>
       <p class="state__text">{{ vs.error }}</p>
-      <button class="primary" type="button" @click="emit('choose')"><Icon name="plus" />{{ t('video.bar.replace') }}</button>
+      <!-- Another file won't help when it's the browser or the device that can't. -->
+      <RouterLink v-if="!canRetry" class="primary" :to="href('/')"><Icon name="image" />{{ t('video.errors.toImages') }}</RouterLink>
+      <button v-else class="primary" type="button" @click="emit('choose')"><Icon name="plus" />{{ t('video.bar.replace') }}</button>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { t } from '@/i18n'
+import { href, t } from '@/i18n'
 import Icon from '../Icon.vue'
+import { RouterLink } from 'vue-router'
 import { useStage } from '../compare/useStage'
 import { useVideo } from '@/app/stores/video'
 import { videoWorker } from '@/app/video/client'
-import { codecLabel, containerLabel } from '@/app/video/labels'
+import { codecLabel, containerLabel, formatLabel } from '@/app/video/labels'
 import { formatBytes } from '@/app/output'
 import { onCommand } from '@/app/commands'
 import { dragWith } from '@/app/pointer'
@@ -170,7 +173,8 @@ const cut = computed(() => vs.trimmed && (vs.time < vs.trim.start - 0.01 || vs.t
 const split = computed(() => !vs.playing || !!made.value)
 const busy = computed(() => vs.previewing || vs.exportStatus === 'running')
 
-const formatName = computed(() => (vs.settings.format === 'webm' ? 'WebM' : 'MP4'))
+const formatName = computed(() => formatLabel(vs.settings.format))
+const canRetry = computed(() => vs.errorKind === 'file')
 const rightTitle = computed(() => (made.value ? `${t('video.view.exported')} · ${formatName.value}` : formatName.value))
 
 const rightMeta = computed(() => {

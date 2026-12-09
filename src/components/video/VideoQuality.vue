@@ -27,14 +27,18 @@ import { computed } from 'vue'
 import { t } from '@/i18n'
 import QualityControl from '../QualityControl.vue'
 import { useVideo } from '@/app/stores/video'
-import { TARGETS_MB, targetRoomy, targetTooSmall, type VideoQualityMode } from '@/app/video/plan'
+import { TARGETS_MB, formatsAvailable, targetRoomy, targetTooSmall, type VideoQualityMode } from '@/app/video/plan'
 import { describeVideoQuality, formatRate } from '@/app/video/labels'
 
 const vs = useVideo()
 
+/* A device that can't make any format can still copy the picture into a new file, and only that. */
+const encodes = computed(() => formatsAvailable(vs.support).length > 0)
 const modes = computed(() => [
-  { id: 'quality', label: t('quality.level'), hint: t('quality.levelHint') },
-  { id: 'size', label: t('quality.fileSize'), hint: t('video.quality.sizeHint') },
+  ...(encodes.value ? [
+    { id: 'quality', label: t('quality.level'), hint: t('quality.levelHint') },
+    { id: 'size', label: t('quality.fileSize'), hint: t('video.quality.sizeHint') }
+  ] : []),
   ...(vs.copyable ? [{ id: 'copy', label: t('video.quality.copy'), hint: t('video.quality.copyHint') }] : [])
 ])
 
@@ -43,8 +47,8 @@ const mode = computed(() => (vs.settings.qualityMode === 'copy' && !vs.copyable 
 const targetNote = computed(() => {
   const plan = vs.plan
   if (!vs.info || !plan) return t('video.quality.sizeHint')
-  if (targetTooSmall(vs.info, vs.settings, vs.trim)) return t('video.quality.tooSmall')
-  if (targetRoomy(vs.info, vs.settings, vs.trim)) return t('video.quality.roomy')
+  if (targetTooSmall(vs.info, vs.settings, vs.trim, vs.support)) return t('video.quality.tooSmall')
+  if (targetRoomy(vs.info, vs.settings, vs.trim, vs.support)) return t('video.quality.roomy')
   return t('video.quality.targetNote', { rate: formatRate(plan.videoBitrate) })
 })
 </script>

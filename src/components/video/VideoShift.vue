@@ -71,6 +71,7 @@ import Icon from '../Icon.vue'
 import { useVideo } from '@/app/stores/video'
 import { bytesParts, formatBytes } from '@/app/output'
 import { formatTime } from '@/app/video/plan'
+import { formatLabel } from '@/app/video/labels'
 import { useTweened } from '@/app/motion'
 import { MOD, chord, onCommand } from '@/app/commands'
 import { canShare, sharesFiles, shareFiles } from '@/app/share'
@@ -84,7 +85,10 @@ const touch = typeof window !== 'undefined' && window.matchMedia('(pointer: coar
 const running = computed(() => vs.exportStatus === 'running')
 /** The export on hand matches the settings on screen. */
 const made = computed(() => (vs.current ? vs.made : null))
-const formatName = computed(() => (vs.settings.format === 'webm' ? 'WebM' : 'MP4'))
+const formatName = computed(() => formatLabel(vs.settings.format))
+/* The encoder gave up at this size; the button offers the smaller one it can make. */
+const fallback = computed(() => (!running.value && !made.value && vs.fallback ? vs.fallback : null))
+const fallbackLabel = computed(() => (fallback.value === 'original' ? t('video.resolution.original') : `${fallback.value}p`))
 
 const shownBytes = computed(() => made.value?.size ?? vs.estimate)
 const tweened = useTweened(() => shownBytes.value ?? 0, 500)
@@ -132,6 +136,7 @@ const buttonTitle = computed(() => {
   if (running.value) return vs.retrying ? t('video.save.retrying', { n: pct }) : t('video.save.exporting', { n: pct })
   if (saved.value) return t('video.save.saved')
   if (made.value) return sharing.value ? t('video.save.share') : t('video.save.ready')
+  if (fallback.value) return t('video.save.tryAt', { size: fallbackLabel.value })
   if (vs.made) return t('video.save.again')
   return t('video.save.export')
 })
@@ -142,6 +147,7 @@ const buttonSub = computed(() => {
     return timeLeft.value ? t('video.save.left', { time: formatTime(timeLeft.value) }) : t('video.save.starting')
   }
   if (made.value) return t('video.save.readySub', { size: formatBytes(made.value.size), change: changeLabel.value })
+  if (fallback.value && vs.plan) return t('video.save.tryAtSub', { size: `${Math.min(vs.plan.width, vs.plan.height)}p` })
   if (vs.made) return t('video.save.againSub')
   return vs.estimate !== null
     ? t('video.save.exportSub', { size: `≈ ${formatBytes(vs.estimate)}`, format: formatName.value })
@@ -165,7 +171,8 @@ async function download() {
 async function press() {
   if (!canPress.value) return
   if (!made.value) {
-    await vs.exportVideo()
+    if (fallback.value) await vs.exportAt(fallback.value)
+    else await vs.exportVideo()
     return
   }
   if (!sharing.value) return download()
@@ -184,8 +191,7 @@ onCommand((name) => {
   pressed.value = true
   if (pressTimer) clearTimeout(pressTimer)
   pressTimer = setTimeout(() => { pressed.value = false }, 140)
-  if (made.value) void download()
-  else void vs.exportVideo()
+  void press()
 })
 
 onBeforeUnmount(() => {

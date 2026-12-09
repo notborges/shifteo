@@ -1,7 +1,8 @@
-import type { EncodePlan, VideoInfo } from '@/app/video/plan'
+import type { EncodePlan, Support, VideoInfo } from '@/app/video/plan'
 
 export type VideoRequest =
   | { type: 'open'; id: number; file: File }
+  | { type: 'support'; id: number }
   | { type: 'frame'; id: number; time: number }
   | { type: 'strip'; id: number; count: number; height: number }
   | { type: 'preview'; id: number; time: number; plan: EncodePlan }
@@ -22,7 +23,7 @@ export interface ExportResult {
 }
 
 export type VideoResponse =
-  | { id: number; ok: true; value: VideoInfo | ImageBitmap | ImageBitmap[] | PreviewResult | ExportResult | null }
+  | { id: number; ok: true; value: VideoInfo | Support | ImageBitmap | ImageBitmap[] | PreviewResult | ExportResult | null }
   | { id: number; ok: false; error: string; code: VideoErrorCode }
   | { id: number; progress: number }
 

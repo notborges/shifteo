@@ -4,12 +4,15 @@
  */
 
 export type VideoContainer = 'mp4' | 'webm'
+/** What the person picks: a container and the picture codec that goes in it. */
+export type VideoFormat = 'mp4' | 'hevc' | 'webm'
+export type VideoCodecOut = 'avc' | 'hevc' | 'vp9'
 export type VideoQualityMode = 'quality' | 'size' | 'copy'
 /** The short side of the picture, so a phone's tall video at "720p" is 720 wide. */
 export type Resolution = 'original' | 1080 | 720 | 480
 
 export interface VideoSettings {
-  format: VideoContainer
+  format: VideoFormat
   /** 1–100 */
   quality: number
   qualityMode: VideoQualityMode
@@ -29,6 +32,23 @@ export const DEFAULT_VIDEO_SETTINGS: VideoSettings = {
 }
 
 export const RESOLUTIONS: Resolution[] = ['original', 1080, 720, 480]
+/** In the order they're offered, and fallen back to. */
+export const VIDEO_FORMATS: VideoFormat[] = ['mp4', 'hevc', 'webm']
+
+export function containerOf(format: VideoFormat): VideoContainer {
+  return format === 'webm' ? 'webm' : 'mp4'
+}
+
+export function codecOf(format: VideoFormat): VideoCodecOut {
+  return format === 'webm' ? 'vp9' : format === 'hevc' ? 'hevc' : 'avc'
+}
+
+/** What this device's encoders can make, found out by asking them. */
+export interface Support {
+  /** For each format, the resolutions it can be made at for the open video; empty when it can't be made at all. */
+  video: Record<VideoFormat, Resolution[]>
+  audio: { aac: boolean; opus: boolean }
+}
 export const TARGETS_MB = [10, 25, 50, 100]
 
 /** What the worker found out about a file when it opened it. */
@@ -64,12 +84,15 @@ export interface Trim {
   end: number
 }
 
+/** Why the sound isn't what the format would normally have. */
+export type AudioReason = 'opus-in-mp4' | 'cant-encode' | 'cant-decode' | null
+
 /** Everything the worker needs to make the file. */
 export interface EncodePlan {
   container: VideoContainer
   /** Re-encode the picture, or copy it as it is. */
   copy: boolean
-  videoCodec: 'avc' | 'vp9'
+  videoCodec: VideoCodecOut
   width: number
   height: number
   /** Bits per second for the picture */
@@ -77,6 +100,7 @@ export interface EncodePlan {
   audio: 'drop' | 'copy' | 'encode'
   audioCodec: 'aac' | 'opus'
   audioBitrate: number
+  audioReason: AudioReason
   trim: Trim
 }
 
@@ -90,8 +114,8 @@ const COPYABLE: Record<VideoContainer, { video: string[]; audio: string[] }> = {
   webm: { video: ['vp8', 'vp9', 'av1'], audio: ['opus', 'vorbis'] }
 }
 
-export function canCopyVideo(info: VideoInfo, container: VideoContainer): boolean {
-  return !!info.codec && COPYABLE[container].video.includes(info.codec)
+export function canCopyVideo(info: VideoInfo, format: VideoFormat): boolean {
+  return !!info.codec && COPYABLE[containerOf(format)].video.includes(info.codec)
 }
 
 function canCopyAudio(audio: AudioInfo, container: VideoContainer): boolean {
@@ -110,18 +134,20 @@ export function outputSize(info: Pick<VideoInfo, 'width' | 'height'>, resolution
   return { width: even(info.width * k), height: even(info.height * k) }
 }
 
+const CODEC_EFFICIENCY: Record<VideoCodecOut, number> = { avc: 1, vp9: 0.7, hevc: 0.65 }
+
 /**
  * Bits per second for a quality from 1 to 100. Quality sets bits per pixel per frame, from very
  * soft to nearly untouched, on a curve so each step looks about as big as the last. Frame rate
  * counts for less than its share: at 60 fps each frame differs less from the one before.
  */
-export function bitrateFor(quality: number, width: number, height: number, fps: number, container: VideoContainer): number {
+export function bitrateFor(quality: number, width: number, height: number, fps: number, codec: VideoCodecOut): number {
   const q = Math.max(1, Math.min(100, quality))
   const bpp = 0.02 * 16 ** ((q - 1) / 99)
   const rate = Math.max(1, Math.min(fps || 30, 120))
   const bits = width * height * 30 * (rate / 30) ** 0.75 * bpp
-  // VP9 needs about a third less than H.264 for the same picture.
-  return Math.round(container === 'webm' ? bits * 0.7 : bits)
+  // VP9 and HEVC need about a third less than H.264 for the same picture.
+  return Math.round(bits * CODEC_EFFICIENCY[codec])
 }
 
 /** The lowest bitrate worth making: below this a picture of this size falls apart. */
@@ -139,9 +165,9 @@ export function bitrateForSize(targetBytes: number, seconds: number, audioBitrat
  * The most a size target spends on the picture: about what the original had, scaled to the new
  * size. A roomy target shouldn't make the file bigger than the one it came from.
  */
-export function sizeCeiling(info: VideoInfo, size: { width: number; height: number }, container: VideoContainer): number {
-  const high = bitrateFor(90, size.width, size.height, info.fps, container)
-  return Math.min(high, sourceCeiling(info, size, container))
+export function sizeCeiling(info: VideoInfo, size: { width: number; height: number }, codec: VideoCodecOut): number {
+  const high = bitrateFor(90, size.width, size.height, info.fps, codec)
+  return Math.min(high, sourceCeiling(info, size, codec))
 }
 
 /** Codecs that pack a picture tighter than H.264 does, so re-encoding one needs more bits. */
@@ -151,54 +177,120 @@ const DENSE = new Set(['hevc', 'vp9', 'av1'])
  * The bitrate past which re-encoding adds bytes and no detail: the original's own, scaled to the
  * new picture size, with room for H.264 needing more than the denser codecs.
  */
-export function sourceCeiling(info: VideoInfo, size: { width: number; height: number }, container: VideoContainer): number {
+export function sourceCeiling(info: VideoInfo, size: { width: number; height: number }, codec: VideoCodecOut): number {
   if (!info.videoBitrate) return Infinity
   const scaled = info.videoBitrate * ((size.width * size.height) / (info.width * info.height))
-  const dense = info.codec && DENSE.has(info.codec)
-  const factor = container === 'mp4' && dense ? 1.4 : container === 'webm' && !dense ? 0.8 : 1
+  const denseIn = !!info.codec && DENSE.has(info.codec)
+  const denseOut = DENSE.has(codec)
+  const factor = denseIn && !denseOut ? 1.4 : !denseIn && denseOut ? 0.8 : 1
   return Math.round(scaled * factor)
 }
 
 /** True when a size target is bigger than the export needs. */
-export function targetRoomy(info: VideoInfo, settings: VideoSettings, trim: Trim): boolean {
+export function targetRoomy(info: VideoInfo, settings: VideoSettings, trim: Trim, support?: Support | null): boolean {
   if (settings.qualityMode !== 'size') return false
   const size = outputSize(info, settings.resolution)
-  const audio = audioOut(info, settings)
-  return bitrateForSize(settings.targetMB * 1e6, Math.max(0.1, trim.end - trim.start), audio.bitrate) > sizeCeiling(info, size, settings.format)
+  const audio = audioOut(info, settings, support)
+  return bitrateForSize(settings.targetMB * 1e6, Math.max(0.1, trim.end - trim.start), audio.bitrate) > sizeCeiling(info, size, codecOf(settings.format))
 }
 
-/** The sound's bitrate in the output, for budgeting. */
-function audioOut(info: VideoInfo, settings: VideoSettings): { mode: EncodePlan['audio']; bitrate: number } {
+interface AudioOut {
+  mode: EncodePlan['audio']
+  codec: EncodePlan['audioCodec']
+  bitrate: number
+  reason: AudioReason
+}
+
+/**
+ * What happens to the sound: copied when the container takes it, made in the container's own
+ * codec when the device can, Opus in an MP4 when it can't make AAC (Firefox), or left out.
+ * Without `support` the device is taken to make everything.
+ */
+function audioOut(info: VideoInfo, settings: VideoSettings, support?: Support | null): AudioOut {
   const audio = info.audio
-  if (!settings.sound || !audio) return { mode: 'drop', bitrate: 0 }
-  if (canCopyAudio(audio, settings.format)) return { mode: 'copy', bitrate: audio.bitrate ?? AUDIO_BITRATE }
-  return { mode: 'encode', bitrate: AUDIO_BITRATE }
+  const container = containerOf(settings.format)
+  const native = container === 'webm' ? 'opus' : 'aac'
+  const silent = (reason: AudioReason): AudioOut => ({ mode: 'drop', codec: native, bitrate: 0, reason })
+  if (!settings.sound || !audio) return silent(null)
+  if (canCopyAudio(audio, container)) return { mode: 'copy', codec: native, bitrate: audio.bitrate ?? AUDIO_BITRATE, reason: null }
+  if (!audio.canDecode) return silent('cant-decode')
+  if (!support || support.audio[native]) return { mode: 'encode', codec: native, bitrate: AUDIO_BITRATE, reason: null }
+  if (container === 'mp4' && support.audio.opus) return { mode: 'encode', codec: 'opus', bitrate: AUDIO_BITRATE, reason: 'opus-in-mp4' }
+  return silent('cant-encode')
 }
 
-export function planExport(info: VideoInfo, settings: VideoSettings, trim: Trim): EncodePlan {
+export function planExport(info: VideoInfo, settings: VideoSettings, trim: Trim, support?: Support | null): EncodePlan {
+  const codec = codecOf(settings.format)
   const copy = settings.qualityMode === 'copy' && canCopyVideo(info, settings.format)
   const size = copy ? { width: info.width, height: info.height } : outputSize(info, settings.resolution)
-  const audio = audioOut(info, settings)
+  const audio = audioOut(info, settings, support)
   const seconds = Math.max(0.1, trim.end - trim.start)
   const videoBitrate = copy
     ? (info.videoBitrate ?? 0)
     : settings.qualityMode === 'size'
       ? Math.min(
-          sizeCeiling(info, size, settings.format),
+          sizeCeiling(info, size, codec),
           Math.max(floorBitrate(size.width, size.height, info.fps), bitrateForSize(settings.targetMB * 1e6, seconds, audio.bitrate))
         )
-      : Math.min(sourceCeiling(info, size, settings.format), bitrateFor(settings.quality, size.width, size.height, info.fps, settings.format))
+      : Math.min(sourceCeiling(info, size, codec), bitrateFor(settings.quality, size.width, size.height, info.fps, codec))
   return {
-    container: settings.format,
+    container: containerOf(settings.format),
     copy,
-    videoCodec: settings.format === 'webm' ? 'vp9' : 'avc',
+    videoCodec: codec,
     ...size,
     videoBitrate,
     audio: audio.mode,
-    audioCodec: settings.format === 'webm' ? 'opus' : 'aac',
+    audioCodec: audio.codec,
     audioBitrate: audio.bitrate,
+    audioReason: audio.reason,
     trim: { start: trim.start, end: trim.end }
   }
+}
+
+/** The formats this device can make at all. Before it's been asked, H.264 and VP9 are assumed. */
+export function formatsAvailable(support: Pick<Support, 'video'> | null): VideoFormat[] {
+  if (!support) return ['mp4', 'webm']
+  return VIDEO_FORMATS.filter(f => support.video[f].length > 0)
+}
+
+/**
+ * The settings to change so the export is one this device can make: another format when it can't
+ * make this one, and the biggest resolution it can manage when the chosen one is too big. Null
+ * when nothing needs to change.
+ */
+export function fitToDevice(settings: VideoSettings, support: Support, info?: VideoInfo): Partial<VideoSettings> | null {
+  const formats = formatsAvailable(support)
+  if (!formats.length) {
+    // Nothing can be made, but the picture can still be copied into a container that takes it.
+    const into = info && VIDEO_FORMATS.find(f => canCopyVideo(info, f))
+    if (!into) return null
+    const changes: Partial<VideoSettings> = {}
+    if (settings.qualityMode !== 'copy') changes.qualityMode = 'copy'
+    if (!canCopyVideo(info, settings.format)) changes.format = into
+    return Object.keys(changes).length ? changes : null
+  }
+  const changes: Partial<VideoSettings> = {}
+  const format = formats.includes(settings.format) ? settings.format : formats[0]!
+  if (format !== settings.format) changes.format = format
+  const resolution = largestFrom(settings.resolution, support.video[format])
+  if (resolution !== null && resolution !== settings.resolution) changes.resolution = resolution
+  return Object.keys(changes).length ? changes : null
+}
+
+/** The first resolution at or below `wanted` that's in `allowed`, or the smallest allowed one. */
+function largestFrom(wanted: Resolution, allowed: Resolution[]): Resolution | null {
+  if (!allowed.length) return null
+  const from = RESOLUTIONS.indexOf(wanted)
+  return RESOLUTIONS.slice(from).find(r => allowed.includes(r)) ?? allowed.at(-1)!
+}
+
+/** A smaller resolution to try after the encoder gave up on this size; null when there's none. */
+export function smallerResolution(info: VideoInfo, plan: EncodePlan, allowed: Resolution[]): Resolution | null {
+  const area = plan.width * plan.height
+  return RESOLUTIONS.find((r) => {
+    const size = outputSize(info, r)
+    return allowed.includes(r) && size.width * size.height < area
+  }) ?? null
 }
 
 /** The file size to expect, in bytes; null when it can't be told before making it. */
@@ -209,10 +301,10 @@ export function estimateBytes(plan: EncodePlan): number | null {
 }
 
 /** True when a file size target can't be met without the picture falling apart. */
-export function targetTooSmall(info: VideoInfo, settings: VideoSettings, trim: Trim): boolean {
+export function targetTooSmall(info: VideoInfo, settings: VideoSettings, trim: Trim, support?: Support | null): boolean {
   if (settings.qualityMode !== 'size') return false
   const size = outputSize(info, settings.resolution)
-  const audio = audioOut(info, settings)
+  const audio = audioOut(info, settings, support)
   const wanted = bitrateForSize(settings.targetMB * 1e6, Math.max(0.1, trim.end - trim.start), audio.bitrate)
   return wanted < floorBitrate(size.width, size.height, info.fps)
 }
@@ -228,12 +320,14 @@ export function retryBitrate(plan: EncodePlan, gotBytes: number, targetBytes: nu
 }
 
 export const VIDEO_EXTENSION: Record<VideoContainer, string> = { mp4: 'mp4', webm: 'webm' }
-export const VIDEO_MIME: Record<VideoContainer, string> = { mp4: 'video/mp4', webm: 'video/webm' }
 
 export function videoFilename(name: string, container: VideoContainer): string {
   const base = name.replace(/\.[^/.]+$/, '') || 'video'
   return `${base}.${VIDEO_EXTENSION[container]}`
 }
+
+/** Making video needs the browser's own encoders and decoders (WebCodecs). */
+export const hasWebCodecs = typeof window === 'undefined' || ('VideoEncoder' in window && 'VideoDecoder' in window)
 
 const VIDEO_EXTENSIONS = /\.(mp4|m4v|mov|qt|webm|mkv)$/i
 
@@ -258,7 +352,7 @@ export function formatTime(seconds: number, tenths = false): string {
 export function normalizeVideoSettings(raw: Record<string, unknown> | null): VideoSettings {
   const s = { ...DEFAULT_VIDEO_SETTINGS }
   if (!raw) return s
-  if (raw.format === 'mp4' || raw.format === 'webm') s.format = raw.format
+  if (VIDEO_FORMATS.includes(raw.format as VideoFormat)) s.format = raw.format as VideoFormat
   if (typeof raw.quality === 'number' && raw.quality >= 1 && raw.quality <= 100) s.quality = Math.round(raw.quality)
   if (raw.qualityMode === 'quality' || raw.qualityMode === 'size' || raw.qualityMode === 'copy') s.qualityMode = raw.qualityMode
   if (typeof raw.targetMB === 'number' && raw.targetMB > 0 && raw.targetMB <= 10_000) s.targetMB = raw.targetMB

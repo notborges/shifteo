@@ -5,17 +5,19 @@
       <span class="group__aside">{{ from }}</span>
     </header>
 
-    <div class="keys" role="radiogroup" aria-labelledby="vformat-title">
+    <div class="keys" :class="{ 'is-three': shown.length > 2 }" role="radiogroup" aria-labelledby="vformat-title" :style="{ '--n': shown.length }">
+      <!-- A format this device can't make stays visible, marked, with the reason in its tip. -->
       <button
-        v-for="(f, i) in FORMATS"
+        v-for="(f, i) in shown"
         :key="f.id"
-        v-tip="{ text: f.label, keys: [String(i + 1)], hint: f.codecs }"
+        v-tip="{ text: f.label, keys: [String(i + 1)], hint: makes(f.id) ? f.codecs : t('video.format.cant', { format: f.label }) }"
         type="button"
         role="radio"
         class="key fkey"
         :aria-checked="vs.settings.format === f.id"
+        :aria-disabled="!makes(f.id) || undefined"
         :aria-label="f.label"
-        @click="vs.updateSettings({ format: f.id })"
+        @click="pick(f.id)"
       >
         <span class="fkey__name">{{ f.label }}<small>{{ f.codecs }}</small></span>
         <span class="led" />
@@ -24,7 +26,7 @@
 
     <p class="note">
       <Transition name="note" mode="out-in">
-        <span :key="vs.settings.format">{{ t(`video.format.${vs.settings.format}`) }}</span>
+        <span :key="vs.settings.format">{{ note }}</span>
       </Transition>
     </p>
   </section>
@@ -35,20 +37,31 @@ import { computed } from 'vue'
 import { t } from '@/i18n'
 import { useVideo } from '@/app/stores/video'
 import { containerLabel } from '@/app/video/labels'
-import type { VideoContainer } from '@/app/video/plan'
+import type { VideoFormat } from '@/app/video/plan'
 
 const vs = useVideo()
 
 interface VideoFormatInfo {
-  id: VideoContainer
+  id: VideoFormat
   label: string
   codecs: string
 }
 
 const FORMATS: VideoFormatInfo[] = [
   { id: 'mp4', label: 'MP4', codecs: 'H.264' },
+  { id: 'hevc', label: 'HEVC', codecs: 'H.265' },
   { id: 'webm', label: 'WebM', codecs: 'VP9' }
 ]
+
+const shown = computed(() => FORMATS.filter(f => vs.formats.includes(f.id)))
+const makes = (id: VideoFormat) => vs.canMake(id)
+const pick = (id: VideoFormat) => vs.pickFormat(id)
+
+const note = computed(() => {
+  const f = vs.settings.format
+  const label = FORMATS.find(x => x.id === f)!.label
+  return makes(f) ? t(`video.format.${f}`) : t('video.format.cant', { format: label })
+})
 
 const from = computed(() => (vs.info ? t('video.from', { format: containerLabel(vs.info) }) : ''))
 </script>
@@ -56,7 +69,7 @@ const from = computed(() => (vs.info ? t('video.from', { format: containerLabel(
 <style scoped>
 .keys {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -72,6 +85,26 @@ const from = computed(() => (vs.info ? t('video.from', { format: containerLabel(
   font-size: 11.5px;
   font-weight: 450;
   color: var(--ink-3);
+}
+
+/* Three keys on the narrowest phones: the codec is in each key's tip. */
+@media (max-width: 370px) {
+  .keys.is-three .fkey__name small {
+    display: none;
+  }
+}
+
+.fkey[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.fkey[aria-disabled='true']:hover {
+  background: var(--cap);
+}
+
+.fkey[aria-disabled='true']:active {
+  transform: none;
 }
 
 .fkey .led {

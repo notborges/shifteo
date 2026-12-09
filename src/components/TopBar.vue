@@ -26,16 +26,16 @@
           class="tool"
           type="button"
           :aria-label="t('history.undo')"
-          :disabled="!historyState.canUndo"
-          @click="ws.undo()"
+          :disabled="!history_.canUndo"
+          @click="onVideo ? vs.undo() : ws.undo()"
         ><Icon name="undo" /></button>
         <button
           v-tip="{ text: t('history.redo'), keys: [MOD, '⇧', 'Z'] }"
           class="tool"
           type="button"
           :aria-label="t('history.redo')"
-          :disabled="!historyState.canRedo"
-          @click="ws.redo()"
+          :disabled="!history_.canRedo"
+          @click="onVideo ? vs.redo() : ws.redo()"
         ><Icon name="redo" /></button>
         <span class="topbar__sep" aria-hidden="true" />
       </template>
@@ -68,7 +68,9 @@ import { t, href } from '@/i18n'
 import { MOD } from '@/app/commands'
 import { useWorkspace } from '@/app/stores/workspace'
 import { historyState } from '@/app/stores/history'
-import { RouterLink } from 'vue-router'
+import { useVideo, videoHistory } from '@/app/stores/video'
+import { computed } from 'vue'
+import { RouterLink, useRoute } from 'vue-router'
 import BrandMark from './BrandMark.vue'
 import Icon from './Icon.vue'
 import MosiMark from './MosiMark.vue'
@@ -80,6 +82,11 @@ import { MOSI_URL } from '@/constants/site'
 
 withDefaults(defineProps<{ shortcuts?: boolean; history?: boolean; modes?: boolean }>(), { shortcuts: true, history: false, modes: false })
 const ws = useWorkspace()
+const vs = useVideo()
+const route = useRoute()
+/* Each page undoes its own changes. */
+const onVideo = computed(() => route.meta.mode === 'video')
+const history_ = computed(() => (onVideo.value ? videoHistory : historyState))
 const emit = defineEmits<{ (e: 'shortcuts'): void }>()
 </script>
 

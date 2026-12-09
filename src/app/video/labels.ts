@@ -1,5 +1,5 @@
 import { formatNumber, t } from '@/i18n'
-import type { VideoInfo } from './plan'
+import type { VideoFormat, VideoInfo } from './plan'
 
 /* Names people know for what's inside a video file. */
 
@@ -14,12 +14,19 @@ export function containerLabel(info: Pick<VideoInfo, 'container'>): string {
   return CONTAINERS[info.container] ?? info.container
 }
 
+const FORMAT_NAMES: Record<VideoFormat, string> = { mp4: 'MP4', hevc: 'HEVC', webm: 'WebM' }
+
+export function formatLabel(format: VideoFormat): string {
+  return FORMAT_NAMES[format]
+}
+
 const CODECS: Record<string, string> = {
   avc: 'H.264',
   hevc: 'HEVC',
   vp8: 'VP8',
   vp9: 'VP9',
   av1: 'AV1',
+  prores: 'ProRes',
   aac: 'AAC',
   opus: 'Opus',
   mp3: 'MP3',

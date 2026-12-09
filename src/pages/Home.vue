@@ -7,7 +7,7 @@
     @drop.prevent="onDrop"
   >
     <div class="shell" :class="{ 'shell--empty': empty }">
-      <TopBar class="shell__top" :history="!video && !empty" modes @shortcuts="showShortcuts = true" />
+      <TopBar class="shell__top" :history="video ? vs.status === 'ready' : !empty" modes @shortcuts="showShortcuts = true" />
       <ModeSwitch class="phone-mode" />
 
       <main class="stage">
@@ -265,10 +265,16 @@ function runVideo(command: Command, event: KeyboardEvent): boolean {
       showShortcuts.value = !showShortcuts.value
       return true
     case 'format': {
-      const format = (['mp4', 'webm'] as const)[Number(event.key) - 1]
-      if (format && vs.file) vs.updateSettings({ format })
+      const format = vs.formats[Number(event.key) - 1]
+      if (format && vs.file) vs.pickFormat(format)
       return !!format
     }
+    case 'undo':
+    case 'redo':
+      if (vs.status !== 'ready') return false
+      if (command === 'undo') vs.undo()
+      else vs.redo()
+      return true
     case 'quality': {
       if (!vs.file) return false
       const q = vs.settings.quality + (event.key === ']' ? 5 : -5)
@@ -306,6 +312,12 @@ onMounted(() => {
   window.addEventListener('paste', onPaste)
   window.addEventListener('keydown', onKey)
   void ws.restore()
+  // On the video page, find out which formats this device makes before a video comes.
+  if (video.value) void vs.probeDevice()
+})
+
+watch(video, (on) => {
+  if (on) void vs.probeDevice()
 })
 
 onBeforeUnmount(() => {

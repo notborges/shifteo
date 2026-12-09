@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_VIDEO_SETTINGS,
+  RESOLUTIONS,
   bitrateFor,
   bitrateForSize,
+  fitToDevice,
+  formatsAvailable,
+  smallerResolution,
   estimateBytes,
   formatTime,
   isVideoFile,
@@ -13,6 +17,8 @@ import {
   targetRoomy,
   targetTooSmall,
   videoFilename,
+  type Resolution,
+  type Support,
   type VideoInfo
 } from './plan'
 
@@ -44,12 +50,12 @@ describe('outputSize', () => {
 
 describe('bitrateFor', () => {
   it('rises with quality and with the picture size', () => {
-    expect(bitrateFor(80, 1920, 1080, 30, 'mp4')).toBeGreaterThan(bitrateFor(40, 1920, 1080, 30, 'mp4'))
-    expect(bitrateFor(60, 1920, 1080, 30, 'mp4')).toBeGreaterThan(bitrateFor(60, 1280, 720, 30, 'mp4'))
+    expect(bitrateFor(80, 1920, 1080, 30, 'avc')).toBeGreaterThan(bitrateFor(40, 1920, 1080, 30, 'avc'))
+    expect(bitrateFor(60, 1920, 1080, 30, 'avc')).toBeGreaterThan(bitrateFor(60, 1280, 720, 30, 'avc'))
   })
 
   it('lands near usual rates for 1080p at the default quality', () => {
-    const rate = bitrateFor(60, 1920, 1080, 30, 'mp4')
+    const rate = bitrateFor(60, 1920, 1080, 30, 'avc')
     expect(rate).toBeGreaterThan(4_000_000)
     expect(rate).toBeLessThan(9_000_000)
   })
@@ -61,8 +67,17 @@ describe('bitrateFor', () => {
     expect(planExport(hevc, { ...DEFAULT_VIDEO_SETTINGS, quality: 95 }, whole).videoBitrate).toBeLessThanOrEqual(2_800_000)
   })
 
-  it('asks less of VP9', () => {
-    expect(bitrateFor(60, 1920, 1080, 30, 'webm')).toBeLessThan(bitrateFor(60, 1920, 1080, 30, 'mp4'))
+  it('asks less of VP9 and HEVC', () => {
+    expect(bitrateFor(60, 1920, 1080, 30, 'vp9')).toBeLessThan(bitrateFor(60, 1920, 1080, 30, 'avc'))
+    expect(bitrateFor(60, 1920, 1080, 30, 'hevc')).toBeLessThan(bitrateFor(60, 1920, 1080, 30, 'avc'))
+  })
+
+  it('makes HEVC into an MP4, and keeps HEVC as HEVC when re-encoding thin', () => {
+    const plan = planExport(info, { ...DEFAULT_VIDEO_SETTINGS, format: 'hevc' }, whole)
+    expect(plan.container).toBe('mp4')
+    expect(plan.videoCodec).toBe('hevc')
+    const hevc = { ...info, codec: 'hevc', videoBitrate: 2_000_000 }
+    expect(planExport(hevc, { ...DEFAULT_VIDEO_SETTINGS, format: 'hevc', quality: 95 }, whole).videoBitrate).toBeLessThanOrEqual(2_000_000)
   })
 })
 
@@ -115,6 +130,48 @@ describe('planExport', () => {
     const full = estimateBytes(planExport(info, DEFAULT_VIDEO_SETTINGS, whole))!
     const half = estimateBytes(planExport(info, DEFAULT_VIDEO_SETTINGS, { start: 10, end: 40 }))!
     expect(half / full).toBeCloseTo(0.5, 1)
+  })
+})
+
+const everything: Support = {
+  video: { mp4: [...RESOLUTIONS], hevc: [...RESOLUTIONS], webm: [...RESOLUTIONS] },
+  audio: { aac: true, opus: true }
+}
+
+describe('what the device can make', () => {
+  it('leaves settings alone when the device makes them', () => {
+    expect(fitToDevice(DEFAULT_VIDEO_SETTINGS, everything)).toBeNull()
+  })
+
+  it('moves to a format the device makes, and down to a size its encoder takes', () => {
+    const noH264 = { ...everything, video: { ...everything.video, mp4: [] } }
+    expect(fitToDevice(DEFAULT_VIDEO_SETTINGS, noH264)).toEqual({ format: 'hevc' })
+    const small = { ...everything, video: { ...everything.video, mp4: [1080, 720, 480] as Resolution[] } }
+    expect(fitToDevice(DEFAULT_VIDEO_SETTINGS, small)).toEqual({ resolution: 1080 })
+  })
+
+  it('hides HEVC until the device is known to make it', () => {
+    expect(formatsAvailable(null)).toEqual(['mp4', 'webm'])
+    expect(formatsAvailable({ video: { ...everything.video, hevc: [] } })).toEqual(['mp4', 'webm'])
+    expect(formatsAvailable(everything)).toEqual(['mp4', 'hevc', 'webm'])
+  })
+
+  it('puts Opus in an MP4 when there’s no AAC encoder, and says when sound is left out', () => {
+    const opus = { ...info, audio: { ...info.audio!, codec: 'opus' } }
+    const noAac = { ...everything, audio: { aac: false, opus: true } }
+    const plan = planExport(opus, DEFAULT_VIDEO_SETTINGS, whole, noAac)
+    expect([plan.audio, plan.audioCodec, plan.audioReason]).toEqual(['encode', 'opus', 'opus-in-mp4'])
+    const none = { ...everything, audio: { aac: false, opus: false } }
+    expect(planExport(opus, DEFAULT_VIDEO_SETTINGS, whole, none).audioReason).toBe('cant-encode')
+    // Sound the container takes as it is needs no encoder.
+    expect(planExport(info, DEFAULT_VIDEO_SETTINGS, whole, none).audio).toBe('copy')
+  })
+
+  it('offers the next smaller size after the encoder gives up', () => {
+    const uhd = { ...info, width: 3840, height: 2160 }
+    const plan = planExport(uhd, DEFAULT_VIDEO_SETTINGS, whole)
+    expect(smallerResolution(uhd, plan, [...RESOLUTIONS])).toBe(1080)
+    expect(smallerResolution(uhd, plan, ['original'])).toBeNull()
   })
 })
 

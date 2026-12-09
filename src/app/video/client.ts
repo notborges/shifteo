@@ -1,4 +1,4 @@
-import type { EncodePlan, VideoInfo } from './plan'
+import type { EncodePlan, Support, VideoInfo } from './plan'
 import type { ExportResult, PreviewResult, VideoErrorCode, VideoRequest, VideoResponse } from '@/workers/video.types'
 
 /*
@@ -62,6 +62,10 @@ function call<T>(body: AnyBody, onProgress?: (p: number) => void): { id: number;
 export const videoWorker = {
   open(file: File) {
     return call<VideoInfo>({ type: 'open', file } satisfies Body<'open'>).done
+  },
+  /** What the encoders can make, for the open video or, with none open, in general. */
+  support() {
+    return call<Support>({ type: 'support' } satisfies Body<'support'>).done
   },
   frame(time: number) {
     return call<ImageBitmap | null>({ type: 'frame', time } satisfies Body<'frame'>).done

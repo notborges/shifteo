@@ -13,12 +13,13 @@ import {
   StreamTarget,
   WebMOutputFormat,
   canEncodeAudio,
+  canEncodeVideo,
   type ConversionAudioOptions,
   type ConversionVideoOptions,
   type StreamTargetChunk,
   type Target
 } from 'mediabunny'
-import type { AudioInfo, EncodePlan, VideoInfo } from '@/app/video/plan'
+import { RESOLUTIONS, VIDEO_FORMATS, bitrateFor, codecOf, outputSize, type AudioInfo, type EncodePlan, type Resolution, type Support, type VideoFormat, type VideoInfo } from '@/app/video/plan'
 import type { VideoErrorCode, VideoRequest, VideoResponse } from './video.types'
 
 /*
@@ -39,6 +40,8 @@ let input: Input | null = null
 let sink: CanvasSink | null = null
 let track: Awaited<ReturnType<Input['getPrimaryVideoTrack']>> = null
 let duration = 0
+/** What `open` found, for asking the encoders about this video's sizes. */
+let opened: VideoInfo | null = null
 /** Running conversions by request id, so they can be cancelled. */
 const running = new Map<number, Conversion>()
 let previewId: number | null = null
@@ -92,7 +95,7 @@ async function open(file: File): Promise<VideoInfo> {
     sink = new CanvasSink(video, { width: Math.round(width * k), height: Math.round(height * k), fit: 'fill', poolSize: 2 })
   }
 
-  return {
+  opened = {
     duration,
     width,
     height,
@@ -104,6 +107,33 @@ async function open(file: File): Promise<VideoInfo> {
     audio,
     container: format.name
   }
+  return opened
+}
+
+/** Ask the encoders, without encoding anything, whether they can make a size. Never throws. */
+async function encodes(format: VideoFormat, size: { width: number; height: number }, fps: number): Promise<boolean> {
+  const codec = codecOf(format)
+  const bitrate = Math.max(100_000, bitrateFor(60, size.width, size.height, fps, codec))
+  try {
+    return await canEncodeVideo(codec, { ...size, quality: new Quality({ bitrate }), frameRate: Math.min(fps || 30, 120) })
+  } catch {
+    return false
+  }
+}
+
+/**
+ * What this device can make: for the open video, each format at each resolution; with nothing
+ * open, each format at 1080p, which is enough to know whether it's there at all.
+ */
+async function support(): Promise<Support> {
+  const info = opened ?? { width: 1920, height: 1080, fps: 30 }
+  const sizes: Resolution[] = opened ? RESOLUTIONS : ['original']
+  const video = Object.fromEntries(await Promise.all(VIDEO_FORMATS.map(async (format) => {
+    const ok = await Promise.all(sizes.map(r => encodes(format, outputSize(info, r), info.fps)))
+    return [format, sizes.filter((_, i) => ok[i])] as const
+  }))) as Record<VideoFormat, Resolution[]>
+  const [aac, opus] = await Promise.all((['aac', 'opus'] as const).map(c => canEncodeAudio(c, { quality: new Quality({ bitrate: 128_000 }) }).catch(() => false)))
+  return { video, audio: { aac: !!aac, opus: !!opus } }
 }
 
 function close() {
@@ -111,6 +141,7 @@ function close() {
   running.clear()
   sink = null
   track = null
+  opened = null
   input?.dispose()
   input = null
 }
@@ -157,12 +188,11 @@ function videoOptions(plan: EncodePlan): ConversionVideoOptions {
   }
 }
 
-async function audioOptions(plan: EncodePlan): Promise<ConversionAudioOptions> {
+/** The page has already chosen the sound's codec from what this device can make; see `audioOut`. */
+function audioOptions(plan: EncodePlan): ConversionAudioOptions {
   if (plan.audio === 'drop') return { discard: true }
   if (plan.audio === 'copy') return {}
-  // Firefox has no AAC encoder; Opus goes in an MP4 too, and plays nearly everywhere.
-  const codec = plan.audioCodec === 'aac' && !(await canEncodeAudio('aac', { bitrate: plan.audioBitrate })) ? 'opus' : plan.audioCodec
-  return { codec, quality: new Quality({ bitrate: plan.audioBitrate }), forceTranscode: true }
+  return { codec: plan.audioCodec, quality: new Quality({ bitrate: plan.audioBitrate }), forceTranscode: true }
 }
 
 function trimOf(plan: EncodePlan) {
@@ -272,7 +302,7 @@ async function exportFile(id: number, plan: EncodePlan, name: string) {
   const disk = await diskTarget(name)
   const memory = disk ? null : new BufferTarget()
   const output = new Output({ format: outputFormat(plan), target: disk?.target ?? memory! })
-  const conversion = await convert(id, output, plan, { trim: trimOf(plan), audio: await audioOptions(plan), progress: true })
+  const conversion = await convert(id, output, plan, { trim: trimOf(plan), audio: audioOptions(plan), progress: true })
   const droppedAudio = plan.audio !== 'drop' && !conversion.utilizedTracks.some(t => t.type === 'audio')
   const made = disk ? await disk.finish() : new File([memory!.buffer!], name)
   return { file: new File([made], name, { type: mime }), droppedAudio }
@@ -292,6 +322,9 @@ self.onmessage = async (event: MessageEvent<VideoRequest>) => {
     switch (request.type) {
       case 'open':
         reply({ id, ok: true, value: await open(request.file) })
+        break
+      case 'support':
+        reply({ id, ok: true, value: await support() })
         break
       case 'frame': {
         const frame = await frameAt(request.time)
