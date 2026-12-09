@@ -441,12 +441,12 @@ const es: Messages = {
       other: 'Las {n} imágenes están en Imágenes',
     },
     format: {
-      mp4: 'Se reproduce en todas partes: móviles, navegadores, editores y apps de chat.',
-      webm: 'Más ligero con la misma imagen. Algunas apps y iPhones antiguos no lo abren.',
-      hevc: 'Un tercio más ligero que MP4 H.264. Se reproduce en iPhone, Mac y dispositivos recientes.',
-      gif: 'Se ve en cualquier app y chat. Sin sonido, hasta 256 colores.',
-      webp: 'Mucho más ligero que un GIF. No todos los chats lo muestran.',
-      m4a: 'Solo el sonido, en un M4A. Se abre en Música y en cualquier reproductor.',
+      mp4: 'Se ve en todo: móviles, navegadores, apps y editores.',
+      webm: 'Más ligero con la misma imagen. Algunas apps no lo abren.',
+      hevc: 'Un tercio más ligero. Para Apple y equipos recientes.',
+      gif: 'Se ve en cualquier app y chat. Sin sonido, 256 colores.',
+      webp: 'Mucho más ligero que un GIF. No todo chat lo muestra.',
+      m4a: 'Solo el sonido. Se abre en Música y cualquier reproductor.',
       cant: 'Este navegador no puede crear {format} en este dispositivo.',
     },
     quality: {

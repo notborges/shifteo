@@ -443,12 +443,12 @@ const en = {
       other: 'The {n} images are in Images',
     },
     format: {
-      mp4: 'Plays everywhere: phones, browsers, editors and chat apps.',
-      webm: 'Smaller for the same picture. Some apps and older iPhones won’t open it.',
-      hevc: 'A third smaller than MP4 H.264. Plays on iPhones, Macs and newer devices.',
-      gif: 'Plays in every app and chat. No sound, up to 256 colours.',
+      mp4: 'Plays everywhere: phones, browsers, apps and editors.',
+      webm: 'Smaller for the same picture. Some apps won’t open it.',
+      hevc: 'A third smaller. Plays on Apple and newer devices.',
+      gif: 'Plays in every app and chat. No sound, 256 colours.',
       webp: 'Far smaller than a GIF. Not every chat app shows it.',
-      m4a: 'Only the sound, as an M4A. Opens in Music and every player.',
+      m4a: 'Only the sound. Opens in Music and every player.',
       cant: 'This browser can’t make {format} on this device.',
     },
     quality: {

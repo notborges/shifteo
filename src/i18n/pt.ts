@@ -441,12 +441,12 @@ const pt: Messages = {
       other: 'As {n} imagens estão em Imagens',
     },
     format: {
-      mp4: 'Abre em qualquer lugar: celulares, navegadores, editores e apps de conversa.',
-      webm: 'Menor para a mesma imagem. Alguns apps e iPhones antigos não abrem.',
-      hevc: 'Um terço menor que o MP4 H.264. Abre em iPhones, Macs e aparelhos recentes.',
-      gif: 'Abre em qualquer app e conversa. Sem som, até 256 cores.',
-      webp: 'Bem menor que um GIF. Nem todo app de conversa mostra.',
-      m4a: 'Só o som, num M4A. Abre no Música e em qualquer player.',
+      mp4: 'Abre em tudo: celulares, navegadores, apps e editores.',
+      webm: 'Menor com a mesma imagem. Alguns apps não abrem.',
+      hevc: 'Um terço menor. Abre no Apple e em aparelhos novos.',
+      gif: 'Abre em todo app e conversa. Sem som, 256 cores.',
+      webp: 'Bem menor que um GIF. Nem toda conversa mostra.',
+      m4a: 'Só o som. Abre no Música e em qualquer player.',
       cant: 'Este navegador não gera {format} neste aparelho.',
     },
     quality: {

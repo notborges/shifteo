@@ -64,7 +64,7 @@ test('opens a moving GIF as a clip and makes a GIF and an animated WebP of it', 
   await expect(page.getByRole('link', { name: /Images/ }).first()).toContainText('1')
 
   for (const [format, ext] of [['GIF', 'gif'], ['WebP', 'webp']] as const) {
-    await page.locator('.other', { hasText: format }).click()
+    await page.getByRole('radio', { name: format, exact: true }).click()
     await expect(page.locator('.shift b')).toHaveText(new RegExp(`Export (${format}|again)`))
     await page.locator('.shift').click()
     await expect(page.locator('.shift b')).toHaveText('Download', { timeout: 60000 })
@@ -78,7 +78,7 @@ test('saves only the sound as an M4A, leaving out clips with none', async ({ pag
   await page.goto('/video')
   await page.locator('input[type="file"]').setInputFiles(['public/samples/kuehlungsborn-beach.mov', 'tests/e2e/fixtures/bouncing.gif'])
   await expect(page.getByRole('listbox', { name: 'Videos' }).getByRole('option')).toHaveCount(2)
-  await page.locator('.other', { hasText: 'M4A' }).click()
+  await page.getByRole('radio', { name: 'M4A', exact: true }).click()
   await expect(page.getByRole('option', { name: /bouncing\.gif, No sound/ })).toBeVisible({ timeout: 30000 })
   await expect(page.locator('.shift b')).toHaveText('Export M4A')
 
