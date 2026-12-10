@@ -631,8 +631,8 @@ const en = {
     about: 'About {title}',
     onThisPage: 'On this page',
     back: 'Back to Shifteo',
-    madeBy: 'Made by',
-    partOf: 'as part of',
+    mosiApp: 'Shifteo is a',
+    madeBy: ' app, made by',
     bug: 'Report a bug',
   }
 }

@@ -45,8 +45,8 @@
           </RouterLink>
           <SiteLinks class="phone-links" />
           <p class="side__maker">
-            {{ t('doc.madeBy') }} <a :href="MAKER_URL" target="_blank" rel="noopener">Pedro Borges</a> {{ t('doc.partOf') }}
-            <a :href="MOSI_URL" target="_blank" rel="noopener">mosi</a>.
+            {{ t('doc.mosiApp') }} <a :href="MOSI_URL" target="_blank" rel="noopener">mosi</a>{{ t('doc.madeBy') }}
+            <a :href="MAKER_URL" target="_blank" rel="noopener">Pedro Borges</a>.
             <a :href="ISSUES_URL" target="_blank" rel="noopener">{{ t('doc.bug') }}</a>
           </p>
         </div>

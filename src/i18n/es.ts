@@ -629,8 +629,8 @@ const es: Messages = {
     about: 'Acerca de {title}',
     onThisPage: 'En esta página',
     back: 'Volver a Shifteo',
-    madeBy: 'Hecho por',
-    partOf: 'como parte de',
+    mosiApp: 'Shifteo es una app de',
+    madeBy: ', hecha por',
     bug: 'Informar de un error',
   }
 }
