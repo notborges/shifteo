@@ -29,13 +29,15 @@
 
       <div class="actions">
         <button
-          v-tip="sharing ? null : { text: ready > 1 ? t('save.downloadAllZip') : t('save.download'), keys: [MOD, 'S'] }"
+          v-tip="sharing || ws.zipping ? null : { text: ready > 1 ? t('save.downloadAllZip') : t('save.download'), keys: [MOD, 'S'] }"
           class="shift"
-          :class="{ 'is-down': pressed, 'is-saved': saved }"
+          :class="{ 'is-down': pressed, 'is-saved': saved, 'is-running': ws.zipping }"
           type="button"
           :disabled="!ready || ws.zipping"
+          :aria-live="ws.zipping ? 'polite' : undefined"
           @click="sharing ? share() : download()"
         >
+          <span v-if="ws.zipping" class="shift__fill" :style="{ transform: `scaleX(${ws.zipProgress})` }" aria-hidden="true" />
           <Transition name="swap" mode="out-in">
             <Icon :key="saved ? 'check' : sharing ? 'share' : 'download'" :name="saved ? 'check' : sharing ? 'share' : 'download'" class="shift__icon" />
           </Transition>
@@ -43,7 +45,7 @@
             <b>{{ title }}</b>
             <span class="num">{{ saved ? savedLabel : subLabel }}</span>
           </span>
-          <kbd v-if="!sharing" class="shift__kbd">{{ chord('S') }}</kbd>
+          <kbd v-if="!sharing && !ws.zipping" class="shift__kbd">{{ chord('S') }}</kbd>
         </button>
         <!-- With the share sheet in front, a plain download stays one tap away. -->
         <button
@@ -120,13 +122,14 @@ const progressLabel = computed(() => {
 })
 
 const title = computed(() => {
-  if (ws.zipping) return t('save.packing')
+  if (ws.zipping) return t('save.packing', { n: Math.floor(ws.zipProgress * 100) })
   if (saved.value) return sharing.value ? t('save.done') : t('save.saved')
   if (sharing.value) return t('save.share')
   return ready.value > 1 ? t('save.downloadAll') : t('save.download')
 })
 
 const subLabel = computed(() => {
+  if (ws.zipping) return t('save.packingSub')
   if (!ready.value) return t('save.nothingReady')
   if (sharing.value) return t('save.shareSub', { n: ready.value })
   return t('save.downloadSub', { n: ready.value })
@@ -296,8 +299,27 @@ onBeforeUnmount(() => {
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 0 0 var(--signal-press), 0 2px 6px -4px var(--shadow);
 }
 
-.shift:disabled {
+/* While the ZIP is made the key stays pressed in, and fills from the left like a gauge. */
+.shift.is-running {
+  transform: translateY(3px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 0 0 var(--signal-press), 0 2px 6px -4px var(--shadow);
+  cursor: default;
+}
+
+.shift:disabled:not(.is-running) {
   opacity: 0.45;
+}
+
+.shift__fill {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--on-signal) 14%, transparent);
+  transform-origin: 0 50%;
+  transition: transform 200ms linear;
+}
+
+.shift > :not(.shift__fill) {
+  position: relative;
 }
 
 .shift-alt {

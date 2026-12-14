@@ -89,8 +89,7 @@ const groups: { id: string; title: string; items: License[] }[] = [
       { name: 'Pinia', description: 'Estado', license: 'MIT', url: 'https://github.com/vuejs/pinia' },
       { name: 'Vite', description: 'Ferramentas de build', license: 'MIT', url: 'https://github.com/vitejs/vite' },
       { name: 'idb', description: 'Armazenamento no navegador', license: 'ISC', url: 'https://github.com/jakearchibald/idb' },
-      { name: 'JSZip', description: 'Downloads em ZIP', license: 'MIT', url: 'https://github.com/Stuk/jszip' },
-      { name: 'client-zip', description: 'ZIPs de vídeos, gravados enquanto são feitos', license: 'MIT', url: 'https://github.com/Touffy/client-zip' },
+      { name: 'client-zip', description: 'Downloads em ZIP, gravados enquanto são feitos', license: 'MIT', url: 'https://github.com/Touffy/client-zip' },
       { name: 'omggif', description: 'Lê GIFs quadro a quadro', license: 'MIT', url: 'https://github.com/deanm/omggif' },
       { name: 'gifenc', description: 'Cria GIFs', license: 'MIT', url: 'https://github.com/mattdesl/gifenc' },
       { name: 'Archivo', description: 'Fonte tipográfica', license: 'OFL-1.1', url: 'https://github.com/Omnibus-Type/Archivo' }

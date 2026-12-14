@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { markRaw, reactive, toRaw } from 'vue'
 import { t } from '@/i18n'
 import { readJSON, writeSoon } from '@/app/persist'
-import { downloadFile, uniqueName } from '@/utils/file'
+import { downloadAsZip, downloadFile, uniqueName } from '@/utils/file'
 import { VideoError, videoWorker } from '@/app/video/client'
 import {
   canCopyVideo,
@@ -123,6 +123,9 @@ interface VideoState {
   startedAt: number
   exportError: string
   densities: Densities
+  /** Several exports being packed into one ZIP, and how much of it is written, 0 to 1 */
+  zipping: boolean
+  zipProgress: number
 }
 
 let previewTimer: ReturnType<typeof setTimeout> | null = null
@@ -286,7 +289,9 @@ export const useVideo = defineStore('video', {
     retrying: false,
     startedAt: 0,
     exportError: '',
-    densities: {}
+    densities: {},
+    zipping: false,
+    zipProgress: 0
   }),
 
   getters: {
@@ -935,42 +940,28 @@ export const useVideo = defineStore('video', {
       await downloadFile(clip.made.file, clip.made.file.name)
     },
 
-    /**
-     * Save every finished export: one on its own, several as a ZIP. The ZIP is streamed into the
-     * browser's private storage, so a batch of big videos never has to fit in memory.
-     */
+    /** Save every finished export: one on its own, several as a ZIP. */
     async downloadAll() {
       const files = this.finished.map(c => c.made!.file)
       if (files.length < 2) {
         if (files[0]) await downloadFile(files[0], files[0].name)
         return
       }
-      const { downloadZip } = await import('client-zip')
-      const used = new Set<string>()
-      const response = downloadZip(files.map(file => ({ name: uniqueName(file.name, used), input: file, lastModified: new Date() })))
-      await downloadFile(await zipFile(response), t('video.save.zipName'))
+      this.zipping = true
+      this.zipProgress = 0
+      try {
+        const used = new Set<string>()
+        const named = files.map((file) => {
+          const name = uniqueName(file.name, used)
+          return name === file.name ? file : new File([file], name, { type: file.type })
+        })
+        await downloadAsZip(named, t('video.save.zipName'), p => { this.zipProgress = p })
+      } finally {
+        this.zipping = false
+      }
     }
   }
 })
-
-let lastZip: string | null = null
-
-/** The ZIP as a file on disk in the private storage, or in memory where there's none. */
-async function zipFile(response: Response): Promise<Blob> {
-  try {
-    const root = await navigator.storage.getDirectory()
-    if (lastZip) await root.removeEntry(lastZip).catch(() => undefined)
-    // Named like the exports, so a tab closed before it's cleared has it cleared on a later visit.
-    lastZip = `shifteo-export-${Date.now()}-videos.zip`
-    const handle = await root.getFileHandle(lastZip, { create: true })
-    const writable = await (handle as FileSystemFileHandle & { createWritable(): Promise<WritableStream> }).createWritable()
-    await response.body!.pipeTo(writable)
-    return await handle.getFile()
-  } catch (error) {
-    console.warn('[Shifteo] Building the ZIP in memory', error)
-    return response.blob()
-  }
-}
 
 /* An export that fails after the page was hidden most likely stopped because of it. */
 let wasHidden = false

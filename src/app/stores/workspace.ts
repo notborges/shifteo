@@ -36,6 +36,8 @@ interface WorkspaceState {
   settings: OutputSettings
   restored: boolean
   zipping: boolean
+  /** How much of the ZIP is written, 0 to 1. */
+  zipProgress: number
 }
 
 export const useWorkspace = defineStore('workspace', {
@@ -44,7 +46,8 @@ export const useWorkspace = defineStore('workspace', {
     selectedId: null,
     settings: normalizeSettings(readJSON<Record<string, unknown>>(SETTINGS_KEY)),
     restored: false,
-    zipping: false
+    zipping: false,
+    zipProgress: 0
   }),
 
   getters: {
@@ -402,14 +405,10 @@ export const useWorkspace = defineStore('workspace', {
         return
       }
       this.zipping = true
+      this.zipProgress = 0
       try {
-        const used = new Set<string>()
-        const files = ready.map(item => ({
-          blob: item.result!.blob,
-          filename: uniqueName(outputFilename(item.name, item.result!.format), used)
-        }))
         const stamp = new Date().toISOString().slice(0, 10)
-        await downloadAsZip(files, `shifteo-${stamp}.zip`)
+        await downloadAsZip(this.readyFiles(ready.map(i => i.id)), `shifteo-${stamp}.zip`, p => { this.zipProgress = p })
       } finally {
         this.zipping = false
       }

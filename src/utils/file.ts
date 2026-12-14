@@ -94,24 +94,47 @@ export async function downloadFile(blob: Blob, filename: string): Promise<void> 
   })
 }
 
-export async function downloadAsZip(
-  files: Array<{ blob: Blob; filename: string }>,
-  zipFilename: string = 'shifteo-export.zip'
-): Promise<void> {
-  const JSZip = (await import('jszip')).default
-  const zip = new JSZip()
+let lastZip: string | null = null
 
-  for (const { blob, filename } of files) {
-    zip.file(filename, blob)
+/**
+ * Pack files into one ZIP and save it, reporting how far along it is (0 to 1). The files are stored
+ * as they are: images and videos are already compressed, so squeezing them again only costs time.
+ * The ZIP is streamed into the browser's private storage, so a batch of big files never has to fit
+ * in memory; where there's none it's built in memory.
+ */
+export async function downloadAsZip(files: File[], zipFilename: string, onProgress?: (p: number) => void): Promise<void> {
+  const { downloadZip, predictLength } = await import('client-zip')
+  const entries = files.map(file => ({ name: file.name, input: file, lastModified: new Date() }))
+  const total = Number(predictLength(files.map(f => ({ name: f.name, size: f.size })))) || 1
+  let written = 0
+  const counted = downloadZip(entries).body!.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+    transform(chunk, controller) {
+      written += chunk.byteLength
+      onProgress?.(Math.min(1, written / total))
+      controller.enqueue(chunk)
+    }
+  }))
+  await downloadFile(await zipBlob(counted), zipFilename)
+}
+
+async function zipBlob(stream: ReadableStream<Uint8Array>): Promise<Blob> {
+  let piping = false
+  try {
+    const root = await navigator.storage.getDirectory()
+    if (lastZip) await root.removeEntry(lastZip).catch(() => undefined)
+    // Named like the exports, so a tab closed before it's cleared has it cleared on a later visit.
+    lastZip = `shifteo-export-${Date.now()}.zip`
+    const handle = await root.getFileHandle(lastZip, { create: true })
+    const writable = await (handle as FileSystemFileHandle & { createWritable(): Promise<WritableStream> }).createWritable()
+    piping = true
+    await stream.pipeTo(writable)
+    return await handle.getFile()
+  } catch (error) {
+    // Once piping has started the stream is spent, so only a failure before that can fall back.
+    if (piping) throw error
+    console.warn('[Shifteo] Building the ZIP in memory', error)
+    return new Response(stream).blob()
   }
-
-  const zipBlob = await zip.generateAsync({
-    type: 'blob',
-    compression: 'DEFLATE',
-    compressionOptions: { level: 6 }
-  })
-
-  await downloadFile(zipBlob, zipFilename)
 }
 
 export function generateFileId(): string {

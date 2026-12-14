@@ -21,15 +21,15 @@
 
       <div class="actions">
         <button
-          v-tip="running || sharing ? null : { text: buttonTitle, keys: [MOD, 'S'] }"
+          v-tip="busy || sharing ? null : { text: buttonTitle, keys: [MOD, 'S'] }"
           class="shift"
-          :class="{ 'is-down': pressed, 'is-saved': saved, 'is-running': running }"
+          :class="{ 'is-down': pressed, 'is-saved': saved, 'is-running': busy }"
           type="button"
           :disabled="!canPress"
-          :aria-live="running ? 'polite' : undefined"
+          :aria-live="busy ? 'polite' : undefined"
           @click="press"
         >
-          <span v-if="running" class="shift__fill" :style="{ transform: `scaleX(${vs.progress})` }" aria-hidden="true" />
+          <span v-if="busy" class="shift__fill" :style="{ transform: `scaleX(${running ? vs.progress : vs.zipProgress})` }" aria-hidden="true" />
           <Transition name="swap" mode="out-in">
             <Icon :key="icon" :name="icon" class="shift__icon" />
           </Transition>
@@ -37,7 +37,7 @@
             <b class="num">{{ buttonTitle }}</b>
             <span class="num">{{ buttonSub }}</span>
           </span>
-          <kbd v-if="!running && !sharing" class="shift__kbd">{{ chord('S') }}</kbd>
+          <kbd v-if="!busy && !sharing" class="shift__kbd">{{ chord('S') }}</kbd>
         </button>
         <button
           v-if="running"
@@ -52,6 +52,7 @@
           class="shift-alt"
           type="button"
           :aria-label="t('save.download')"
+          :disabled="vs.zipping"
           @click="download"
         ><Icon name="download" /></button>
       </div>
@@ -83,6 +84,8 @@ const saved = ref(false)
 const touch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
 
 const running = computed(() => vs.exportStatus === 'running')
+/** Exporting, or packing the exports into one ZIP: the key is pressed in and fills either way. */
+const busy = computed(() => running.value || vs.zipping)
 const many = computed(() => vs.exportable.length > 1)
 /** Every clip's export matches the settings on screen. */
 const allMade = computed(() => vs.pending.length === 0 && vs.finished.length > 0)
@@ -126,6 +129,7 @@ const timeLeft = computed(() => {
 
 const icon = computed(() => {
   if (running.value) return 'film'
+  if (vs.zipping) return 'download'
   if (saved.value) return 'check'
   if (allMade.value) return sharing.value ? 'share' : 'download'
   return 'film'
@@ -140,6 +144,7 @@ const buttonTitle = computed(() => {
     if (vs.retrying) return t('video.save.retrying', { n: pct })
     return vs.run.total > 1 ? t('video.save.exportingOf', { i: vs.run.index, n: vs.run.total, pct }) : t('video.save.exporting', { n: pct })
   }
+  if (vs.zipping) return t('save.packing', { n: Math.floor(vs.zipProgress * 100) })
   if (saved.value) return t('video.save.saved')
   if (allMade.value) {
     if (many.value) return sharing.value ? t('video.save.shareAll') : t('video.save.downloadAll')
@@ -159,6 +164,7 @@ const buttonSub = computed(() => {
     if (vs.retrying) return t('video.save.retryingSub')
     return timeLeft.value ? t('video.save.left', { time: formatTime(timeLeft.value) }) : t('video.save.starting')
   }
+  if (vs.zipping) return t('save.packingSub')
   if (allMade.value) {
     const size = formatBytes(vs.totals.after ?? 0)
     return many.value ? t('video.save.allSub', { n: madeFiles.value.length, size }) : t('video.save.readySub', { size, change: changeLabel.value })
@@ -172,7 +178,7 @@ const buttonSub = computed(() => {
     : t('video.save.exportSubUnknown', { format: formatName.value })
 })
 
-const canPress = computed(() => vs.exportable.length > 0 && !running.value)
+const canPress = computed(() => vs.exportable.length > 0 && !busy.value)
 
 let savedTimer: ReturnType<typeof setTimeout> | null = null
 function flashSaved() {
@@ -182,6 +188,7 @@ function flashSaved() {
 }
 
 async function download() {
+  if (vs.zipping) return
   await vs.downloadAll()
   flashSaved()
 }
